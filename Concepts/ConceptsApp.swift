@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import SwiftData
 
 @main
 struct ConceptsApp: App {
@@ -13,5 +14,6 @@ struct ConceptsApp: App {
         WindowGroup {
             ContentView()
         }
+        .modelContainer(for: Concept.self)
     }
 }
