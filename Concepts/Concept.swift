@@ -12,16 +12,25 @@ import SwiftData
 
 @Model
 final class Concept {
-    var id: UUID
-    var term: String
-    var context: String
-    var definitionText: String
-    var differentia: String
-    var genus: String
-    var notes: String
-    var createdAt: Date
-    var modifiedAt: Date
-    var archivedAt: Date?
+
+    var id: UUID = UUID()
+    var term: String = ""
+    var context: String = ""
+    var definitionText: String = ""
+    var differentia: String = ""
+    var genus: String = ""
+    var notes: String = ""
+    var createdAt: Date = Date()
+    var modifiedAt: Date = Date()
+    var archivedAt: Date? = nil
+    
+    @Relationship(
+        deleteRule: .cascade,
+        inverse: \DefinitionHistory.concept
+    )
+    var history: [DefinitionHistory]? = []
+
+
     
     init(term: String, context: String) {
         self.id = UUID()

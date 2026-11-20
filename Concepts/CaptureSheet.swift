@@ -8,6 +8,8 @@
 import SwiftUI
 import SwiftData
 
+// TODO: If concepts still aren't saving, make sure `.modelContainer(for: Concept.self)` is set at the app root (usually in the main App struct or Scene).
+
 struct CaptureSheet: View {
     // Gives the view access to the database so it can save new entries.
     @Environment(\.modelContext) private var modelContext
@@ -39,10 +41,16 @@ struct CaptureSheet: View {
         }
     }
     
+    /// Saves a new Concept to the SwiftData model. Prints errors if saving fails.
     private func saveConcept() {
         let newConcept = Concept(term: term, context: context)
         modelContext.insert(newConcept)
-        dismiss()
+        do {
+            try modelContext.save()
+            dismiss()
+        } catch {
+            print("Failed to save concept: \(error.localizedDescription)")
+        }
     }
 }
 

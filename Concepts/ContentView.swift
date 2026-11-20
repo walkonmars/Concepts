@@ -7,25 +7,31 @@
 
 import SwiftUI
 import SwiftData
-// Phase 3 Completed
+
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
-    // Only fetch concepts that are NOT archived
     @Query(filter: #Predicate<Concept> { $0.archivedAt == nil }, sort: \Concept.createdAt, order: .reverse) private var concepts: [Concept]
     @State private var showingCaptureSheet = false
     @State private var selectedStage: DevelopmentStage? = nil
     @State private var searchText = ""
     
     var filteredConcepts: [Concept] {
-        concepts.filter { concept in
+        let filtered = concepts.filter { concept in
             let matchesStage = selectedStage == nil || concept.developmentStage == selectedStage
             
             let matchesSearch = searchText.isEmpty ||
                 concept.term.localizedCaseInsensitiveContains(searchText) ||
-                concept.context.localizedCaseInsensitiveContains(searchText)
+                concept.context.localizedCaseInsensitiveContains(searchText) ||
+                concept.definitionText.localizedCaseInsensitiveContains(searchText)
                 
             return matchesStage && matchesSearch
         }
+        
+        // Sort by term length (shorter terms first) when searching, otherwise keep by date
+        if !searchText.isEmpty {
+            return filtered.sorted { $0.term.count < $1.term.count }
+        }
+        return filtered
     }
     
     var body: some View {
@@ -36,15 +42,22 @@ struct ContentView: View {
                         VStack(alignment: .leading) {
                             Text(concept.term)
                                 .font(.headline)
-                            Text(concept.context)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                            
+                            if !searchText.isEmpty && !concept.definitionText.isEmpty {
+                                Text(concept.definitionText)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            } else {
+                                Text(concept.context)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
                 }
                 .onDelete(perform: archiveConcepts)
             }
-            .searchable(text: $searchText, prompt: "Search terms or context")
+            .searchable(text: $searchText, prompt: "Search terms, context, or definitions")
             .textInputAutocapitalization(.never)
             .navigationTitle("Concepts")
             .toolbar {
@@ -77,7 +90,7 @@ struct ContentView: View {
     private func archiveConcepts(offsets: IndexSet) {
         withAnimation {
             for index in offsets {
-                concepts[index].archivedAt = .now
+                filteredConcepts[index].archivedAt = .now
             }
         }
     }
