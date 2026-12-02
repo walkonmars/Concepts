@@ -15,13 +15,10 @@ final class DefinitionHistory {
     var definitionText: String = ""
     var justification: String = ""
     var timestamp: Date = Date()
-    var concept: Concept?
 
-    init(
-        definitionText: String,
-        justification: String,
-        concept: Concept
-    ) {
+    var concept: Concept?   // no @Relationship here
+
+    init(definitionText: String, justification: String, concept: Concept) {
         self.id = UUID()
         self.definitionText = definitionText
         self.justification = justification
