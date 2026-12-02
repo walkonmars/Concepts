@@ -25,22 +25,26 @@
 		F637E0AF30A7D378001F8538 /* Exceptions for "Concepts" folder in "Concepts" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Info.plist,
+				"App and Configuration/Info.plist",
+				Tests/ConceptsTests/ConceptsTests.swift,
 			);
 			target = F69AF171309FC43A00B72608 /* Concepts */;
+		};
+		F63EDB6B30B8C7240001638E /* Exceptions for "Concepts" folder in "ConceptsTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Tests/ConceptsTests/ConceptsTests.swift,
+			);
+			target = F64F686830A5128500471C43 /* ConceptsTests */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		F64F686A30A5128600471C43 /* ConceptsTests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = ConceptsTests;
-			sourceTree = "<group>";
-		};
 		F69AF174309FC43A00B72608 /* Concepts */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				F637E0AF30A7D378001F8538 /* Exceptions for "Concepts" folder in "Concepts" target */,
+				F63EDB6B30B8C7240001638E /* Exceptions for "Concepts" folder in "ConceptsTests" target */,
 			);
 			path = Concepts;
 			sourceTree = "<group>";
@@ -65,7 +69,6 @@
 			isa = PBXGroup;
 			children = (
 				F69AF174309FC43A00B72608 /* Concepts */,
-				F64F686A30A5128600471C43 /* ConceptsTests */,
 				F69AF173309FC43A00B72608 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -94,9 +97,6 @@
 			);
 			dependencies = (
 				F64F686E30A5128600471C43 /* PBXTargetDependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				F64F686A30A5128600471C43 /* ConceptsTests */,
 			);
 			name = ConceptsTests;
 			productName = ConceptsTests;
