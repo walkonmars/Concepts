@@ -83,7 +83,7 @@ struct DefinitionsOverviewView: View {
         let trimmed = newText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         withAnimation {
-            concept.addDefinition(trimmed, makeStable: makeStable, in: modelContext)
+          _ = concept.addDefinition(trimmed, makeStable: makeStable, in: modelContext)
         }
     }
 
