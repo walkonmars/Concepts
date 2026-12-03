@@ -30,7 +30,7 @@ struct ContentView: View {
         NavigationStack {
             List {
                 ForEach(filteredConcepts) { concept in
-                    NavigationLink(destination: ConceptDetailView(concept: concept)) {
+                    NavigationLink(destination: ConceptMainView(concept: concept)) {
                         VStack(alignment: .leading) {
                             Text(concept.term)
                                 .font(.headline)
