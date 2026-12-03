@@ -16,17 +16,22 @@ struct ConceptMainView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                // Stable definition
-                GroupBox("Definition") {
-                    if let stable = concept.stableDefinition {
-                        Text(stable.text)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    } else {
-                        Text("No stable definition yet")
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                // Stable definition (tap to open Definitions Overview)
+                NavigationLink {
+                    DefinitionsOverviewView(concept: concept)
+                } label: {
+                    GroupBox("Definition") {
+                        if let stable = concept.stableDefinition {
+                            Text(stable.text)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        } else {
+                            Text("No stable definition yet")
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
                 }
+                .buttonStyle(.plain)
 
                 // Placeholders for later
                 PlaceholderSection(title: "Example")
