@@ -2,35 +2,43 @@
 //  ConceptExtensions.swift
 //  Concepts
 //
-//  Created by Marshall Walker on 11/11/26.
-//
 
 import Foundation
 import SwiftData
 
-// Add this enum to represent the stages
-enum DevelopmentStage: String {
-    case captured = "Captured"
-    case defined = "Defined"
-    case classified = "Classified"
-    case developed = "Developed"
-}
-
 extension Concept {
-    // Computed property for the development stage
-    var developmentStage: DevelopmentStage {
-        if notes.isEmpty == false {
-            return .developed
-        } else if genus.isEmpty == false && differentia.isEmpty == false {
-            return .classified
-        } else if definitionText.isEmpty == false {
-            return .defined
-        } else {
-            return .captured
-        }
+    // The one authoritative definition, or nil if none is stable yet.
+    var stableDefinition: Definition? {
+        (definitions ?? []).first { $0.isStable }
     }
-    
-    // Computed property for duplicate checking
+
+    // Every definition, newest edit first (for the Definitions Overview).
+    var definitionsByRecent: [Definition] {
+        (definitions ?? []).sorted { $0.modifiedAt > $1.modifiedAt }
+    }
+
+    // Adds a new definition. If makeStable is true, it becomes the stable one.
+    @discardableResult
+    func addDefinition(_ text: String, makeStable: Bool, in context: ModelContext) -> Definition {
+        let definition = Definition(text: text, concept: self)
+        context.insert(definition)
+        if makeStable {
+            setStable(definition)
+        }
+        modifiedAt = .now
+        return definition
+    }
+
+    // The ONLY place isStable changes, so two can never be stable at once.
+    func setStable(_ chosen: Definition) {
+        for definition in definitions ?? [] {
+            definition.isStable = (definition === chosen)
+        }
+        chosen.isStable = true
+        chosen.modifiedAt = .now
+        modifiedAt = .now
+    }
+
     var normalizedTerm: String {
         term.trimmingCharacters(in: .whitespacesAndNewlines)
             .lowercased()
@@ -38,7 +46,7 @@ extension Concept {
             .filter { !$0.isEmpty }
             .joined(separator: " ")
     }
-    
+
     var normalizedContext: String {
         context.trimmingCharacters(in: .whitespacesAndNewlines)
             .lowercased()
@@ -46,5 +54,16 @@ extension Concept {
             .filter { !$0.isEmpty }
             .joined(separator: " ")
     }
+    
+    // Cleans what the user typed before saving: trims spaces, collapses
+    // double spaces, capitalizes the first letter of each word, and
+    // returns "General" if left blank.
+    static func cleanContext(_ raw: String) -> String {
+        let words = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            .components(separatedBy: .whitespacesAndNewlines)
+            .filter { !$0.isEmpty }
+            .map { $0.prefix(1).uppercased() + $0.dropFirst() }
+        let cleaned = words.joined(separator: " ")
+        return cleaned.isEmpty ? "General" : cleaned
+    }
 }
-

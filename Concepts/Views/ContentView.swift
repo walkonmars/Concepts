@@ -2,8 +2,6 @@
 //  ContentView.swift
 //  Concepts
 //
-//  Created by Marshall Walker on 11/7/26.
-//
 
 import SwiftUI
 import SwiftData
@@ -12,28 +10,22 @@ struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(filter: #Predicate<Concept> { $0.archivedAt == nil }, sort: \Concept.createdAt, order: .reverse) private var concepts: [Concept]
     @State private var showingCaptureSheet = false
-    @State private var selectedStage: DevelopmentStage? = nil
     @State private var searchText = ""
-    
+
     var filteredConcepts: [Concept] {
         let filtered = concepts.filter { concept in
-            let matchesStage = selectedStage == nil || concept.developmentStage == selectedStage
-            
-            let matchesSearch = searchText.isEmpty ||
-                concept.term.localizedCaseInsensitiveContains(searchText) ||
-                concept.context.localizedCaseInsensitiveContains(searchText) ||
-                concept.definitionText.localizedCaseInsensitiveContains(searchText)
-                
-            return matchesStage && matchesSearch
+            searchText.isEmpty ||
+            concept.term.localizedCaseInsensitiveContains(searchText) ||
+            concept.context.localizedCaseInsensitiveContains(searchText) ||
+            (concept.stableDefinition?.text.localizedCaseInsensitiveContains(searchText) ?? false)
         }
-        
-        // Sort by term length (shorter terms first) when searching, otherwise keep by date
+
         if !searchText.isEmpty {
             return filtered.sorted { $0.term.count < $1.term.count }
         }
         return filtered
     }
-    
+
     var body: some View {
         NavigationStack {
             List {
@@ -42,9 +34,9 @@ struct ContentView: View {
                         VStack(alignment: .leading) {
                             Text(concept.term)
                                 .font(.headline)
-                            
-                            if !searchText.isEmpty && !concept.definitionText.isEmpty {
-                                Text(concept.definitionText)
+
+                            if !searchText.isEmpty, let stable = concept.stableDefinition {
+                                Text(stable.text)
                                     .font(.subheadline)
                                     .foregroundStyle(.secondary)
                             } else {
@@ -61,18 +53,6 @@ struct ContentView: View {
             .textInputAutocapitalization(.never)
             .navigationTitle("Concepts")
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Menu {
-                        Button("All") { selectedStage = nil }
-                        Button("Captured") { selectedStage = .captured }
-                        Button("Defined") { selectedStage = .defined }
-                        Button("Classified") { selectedStage = .classified }
-                        Button("Developed") { selectedStage = .developed }
-                    } label: {
-                        Label("Filter", systemImage: "line.3.horizontal.decrease.circle")
-                    }
-                }
-                
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
                         showingCaptureSheet = true
@@ -86,7 +66,7 @@ struct ContentView: View {
             }
         }
     }
-    
+
     private func archiveConcepts(offsets: IndexSet) {
         withAnimation {
             for index in offsets {
@@ -98,13 +78,10 @@ struct ContentView: View {
 
 #Preview {
     let config = ModelConfiguration(isStoredInMemoryOnly: true)
-    let container = try! ModelContainer(for: Concept.self, configurations: config)
-    
-    // Add some dummy data for the preview
+    let container = try! ModelContainer(for: Concept.self, Definition.self, Example.self, ConceptExample.self, configurations: config)
     let context = container.mainContext
-    context.insert(Concept(term: "SwiftUI", context: "Apple Framework"))
-    context.insert(Concept(term: "SwiftData", context: "Persistence"))
-    
+    context.insert(Concept(term: "Token", context: "Programming"))
+    context.insert(Concept(term: "Statement", context: "Programming"))
     return ContentView()
         .modelContainer(container)
 }

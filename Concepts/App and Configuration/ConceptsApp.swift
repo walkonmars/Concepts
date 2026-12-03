@@ -2,18 +2,26 @@
 //  ConceptsApp.swift
 //  Concepts
 //
-//  Created by Marshall Walker on 11/7/26.
-//
 
 import SwiftUI
 import SwiftData
 
 @main
 struct ConceptsApp: App {
+    let container: ModelContainer = {
+        let schema = Schema([Concept.self, Definition.self, Example.self, ConceptExample.self])
+        let config = ModelConfiguration(schema: schema, cloudKitDatabase: .none)
+        do {
+            return try ModelContainer(for: schema, configurations: config)
+        } catch {
+            fatalError("Could not create ModelContainer: \(error)")
+        }
+    }()
+
     var body: some Scene {
         WindowGroup {
             ContentView()
         }
-        .modelContainer(for: [Concept.self, Example.self, ConceptExample.self, DefinitionHistory.self])
+        .modelContainer(container)
     }
 }

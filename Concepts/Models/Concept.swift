@@ -2,22 +2,17 @@
 //  Concept.swift
 //  Concepts
 //
-//  Created by Marshall Walker on 11/11/26.
-//
 
 import Foundation
 import SwiftData
 
 @Model
 final class Concept {
+    #Unique<Concept>([\.term, \.context])
 
     var id: UUID = UUID()
     var term: String = ""
-    var context: String = ""
-    var definitionText: String = ""
-    var differentia: String = ""
-    var genus: String = ""
-    var notes: String = ""
+    var context: String = "General"
     var createdAt: Date = Date()
     var modifiedAt: Date = Date()
     var archivedAt: Date? = nil
@@ -25,17 +20,13 @@ final class Concept {
     @Relationship(deleteRule: .cascade, inverse: \ConceptExample.concept)
     var conceptExamples: [ConceptExample]? = []
 
-    @Relationship(deleteRule: .cascade, inverse: \DefinitionHistory.concept)
-    var history: [DefinitionHistory]? = []
+    @Relationship(deleteRule: .cascade, inverse: \Definition.concept)
+    var definitions: [Definition]? = []
 
-    init(term: String, context: String) {
+    init(term: String, context: String = "General") {
         self.id = UUID()
         self.term = term
         self.context = context
-        self.definitionText = ""
-        self.differentia = ""
-        self.genus = ""
-        self.notes = ""
         self.createdAt = .now
         self.modifiedAt = .now
         self.archivedAt = nil
