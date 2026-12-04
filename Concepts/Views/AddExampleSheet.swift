@@ -2,8 +2,6 @@
 //  AddExampleSheet.swift
 //  Concepts
 //
-//  Created by Marshall Walker on 11/20/26.
-//
 
 import SwiftUI
 import SwiftData
@@ -14,47 +12,59 @@ struct AddExampleSheet: View {
 
     let concept: Concept
 
-    @State private var descriptionText: String = ""
-    @State private var selectedKind: Kind = .text
+    @State private var title: String = ""
+    @State private var kind: ExampleKind = .code
     @State private var bodyText: String = ""
-    @State private var imageName: String = ""
-
-    enum Kind: String, CaseIterable, Identifiable {
-        case text = "Text"
-        case code = "Code"
-        case image = "Image"
-        var id: String { rawValue }
-    }
+    @State private var language: String = "Swift"
+    @State private var note: String = ""
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("Description") {
-                    TextField("What does this example show?", text: $descriptionText)
+                Section("Title") {
+                    TextField("What does this example show?", text: $title)
                 }
 
                 Section("Kind") {
-                    Picker("Kind", selection: $selectedKind) {
-                        ForEach(Kind.allCases) { kind in
-                            Text(kind.rawValue).tag(kind)
+                    Picker("Kind", selection: $kind) {
+                        ForEach(ExampleKind.allCases) { kind in
+                            Text(kind.label).tag(kind)
                         }
                     }
                     .pickerStyle(.segmented)
                 }
 
-                Section("Content") {
-                    switch selectedKind {
-                    case .text, .code:
-                        TextField(
-                            selectedKind == .text ? "Example text" : "Swift code",
-                            text: $bodyText,
-                            axis: .vertical
-                        )
-                        .lineLimit(5...12)
-                        .font(selectedKind == .code ? .system(.body, design: .monospaced) : .body)
-                    case .image:
-                        TextField("Asset name", text: $imageName)
+                switch kind {
+                case .code:
+                    Section("Code") {
+                        TextField("Swift code", text: $bodyText, axis: .vertical)
+                            .lineLimit(5...15)
+                            .font(.system(.body, design: .monospaced))
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
                     }
+                    Section("Language") {
+                        TextField("Language", text: $language)
+                    }
+                case .text:
+                    Section {
+                        TextField("Example text", text: $bodyText, axis: .vertical)
+                            .lineLimit(5...15)
+                    } header: {
+                        Text("Text")
+                    } footer: {
+                        Text(verbatim: "Formatting: **bold**, *italic*, - list item")
+                    }
+                case .image:
+                    Section("Image") {
+                        Text("Image examples come in a later step.")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                Section("Note (optional)") {
+                    TextField("What should you notice?", text: $note, axis: .vertical)
+                        .lineLimit(2...5)
                 }
             }
             .navigationTitle("New Example")
@@ -63,39 +73,36 @@ struct AddExampleSheet: View {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        save()
-                    }
-                    .disabled(!canSave)
+                    Button("Save") { save() }
+                        .disabled(!canSave)
                 }
             }
         }
     }
 
+    private func trimmed(_ s: String) -> String {
+        s.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     private var canSave: Bool {
-        guard !descriptionText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            return false
-        }
-        switch selectedKind {
-        case .text, .code:
-            return !bodyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        guard !trimmed(title).isEmpty else { return false }
+        switch kind {
+        case .code, .text:
+            return !trimmed(bodyText).isEmpty
         case .image:
-            return !imageName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            return false // turned on in step 3
         }
     }
 
     private func save() {
-        let content: ExampleContent
-        switch selectedKind {
-        case .text:
-            content = .text(body: bodyText)
-        case .code:
-            content = .code(body: bodyText)
-        case .image:
-            content = .image(imageName: imageName)
-        }
-
-        let example = Example(descriptionText: descriptionText, content: content)
+        let cleanLanguage = trimmed(language)
+        let example = Example(
+            title: trimmed(title),
+            kind: kind,
+            bodyText: bodyText,
+            language: cleanLanguage.isEmpty ? "Swift" : cleanLanguage,
+            note: trimmed(note)
+        )
         modelContext.insert(example)
 
         let nextOrder = (concept.conceptExamples?.map(\.order).max() ?? -1) + 1
@@ -112,11 +119,13 @@ struct AddExampleSheet: View {
 }
 
 #Preview {
-    let config = ModelConfiguration(isStoredInMemoryOnly: true)
-    let container = try! ModelContainer(for: Concept.self, Example.self, ConceptExample.self, configurations: config)
-    let context = container.mainContext
+    let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+    let container = try! ModelContainer(
+        for: Concept.self, Definition.self, Example.self, ConceptExample.self,
+        configurations: config
+    )
     let concept = Concept(term: "VStack", context: "SwiftUI")
-    context.insert(concept)
+    container.mainContext.insert(concept)
 
     return AddExampleSheet(concept: concept)
         .modelContainer(container)

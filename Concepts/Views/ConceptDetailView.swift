@@ -48,22 +48,24 @@ struct ConceptDetailView: View {
                     ForEach(links) { link in
                         if let example = link.example {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(example.descriptionText)
+                                Text(example.title)
                                     .font(.headline)
 
-                                switch example.content {
-                                case .text(let body):
-                                    Text(body)
-                                case .code(let body):
-                                    Text(body)
+                                switch example.kind {
+                                case .code:
+                                    Text(example.bodyText)
                                         .font(.system(.body, design: .monospaced))
-                                case .image(let name):
-                                    Image(name)
-                                        .resizable()
-                                        .scaledToFit()
-                                        .frame(maxHeight: 120)
-                                case .none:
-                                    EmptyView()
+                                case .text:
+                                    // LocalizedStringKey makes Text render Markdown.
+                                    Text(LocalizedStringKey(example.bodyText))
+                                case .image:
+                                    if let data = example.imageData,
+                                       let uiImage = UIImage(data: data) {
+                                        Image(uiImage: uiImage)
+                                            .resizable()
+                                            .scaledToFit()
+                                            .frame(maxHeight: 120)
+                                    }
                                 }
                             }
                             .padding(.vertical, 4)
