@@ -1,8 +1,12 @@
 # Concepts
 
-Concepts helps individuals form, define, and integrate concepts into a systematic, noncontradictory body of knowledge grounded in reality.
+Concepts is an epistemological tool designed to help individuals form, define, learn, and integrate concepts into conceptual structures.
 
-Knowledge is often recorded as isolated definitions, notes, and propositions, without the conceptual relationships and epistemological dependencies that connect them. Concepts is built to close that gap. You form a concept, define it, and, as the app grows, relate it to other concepts and organize it into a hierarchy you can navigate and trace back to its foundations in reality.
+Conceptual knowledge is both contextual and hierarchical, imposing two fundamental epistemological responsibilities on the individual: integration and reduction. Concepts facilitates these processes by representing conceptual structures through interactive visual artifacts that make concepts, their relationships, and their epistemological dependencies perceptually accessible.
+
+Through these artifacts, individuals can examine their knowledge, identify gaps and contradictions, establish relationships between concepts, and trace abstractions to their foundations in perceptual reality.
+
+The ultimate purpose of Concepts is to facilitate the acquisition and integration of conceptual knowledge into an increasingly extensive, precise, and noncontradictory understanding of reality.
 
 ## Features in the prototype
 
