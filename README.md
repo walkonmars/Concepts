@@ -2,32 +2,49 @@
 
 Concepts helps individuals form, define, and integrate concepts into a systematic, noncontradictory body of knowledge grounded in reality.
 
-Knowledge is often recorded as isolated definitions, notes, and propositions, without the conceptual relationships and epistemological dependencies that connect them. Concepts is built to close that gap. You define a concept by its genus and differentia, record the concrete units it subsumes, and, as the app grows, place it in a hierarchy you can navigate and trace back to its foundations in reality.
+Knowledge is often recorded as isolated definitions, notes, and propositions, without the conceptual relationships and epistemological dependencies that connect them. Concepts is built to close that gap. You form a concept, define it, and, as the app grows, relate it to other concepts and organize it into a hierarchy you can navigate and trace back to its foundations in reality.
 
 ## Features in the prototype
 
-- Capture a new concept with its term and context
-- Search the concept library and filter by development stage (Captured, Defined, Classified, Developed)
-- Write a structured definition with a genus and a differentia
-- Edit a concept's term, context, definition, genus, differentia, and notes as understanding develops
-- Record concrete examples (units) for a concept
-- Keep a history of definition changes, each with a justification
+- Capture a new concept with a term and a context
+- Choose any context; it is free text, capitalized on save (for example, Physics, Biology, Swift), and defaults to General when left blank
+- Get suggestions from contexts you have already used, and a warning before saving a duplicate term in the same context
+- Search the concept library by term, context, or stable definition
+- Open a concept's main view to read its stable definition
+- Keep several definitions per concept, with exactly one marked stable
+- Add a definition as stable or as an earlier one, switch which definition is stable, and swipe to delete earlier definitions
+- Edit a concept's term and context
+- Record concrete examples (units) for a concept from the edit screen
 - Archive a concept by swiping
 - Persist data locally with SwiftData
+
+## Screens
+
+- **Library (`ContentView`):** searchable list of concepts; tapping a concept opens its main view.
+- **Main view (`ConceptMainView`):** term and context, the stable definition in a box that opens the Definitions Overview, placeholders for Example and Conceptual Hierarchy, and an Edit button.
+- **Definitions Overview (`DefinitionsOverviewView`):** the stable definition at the top, earlier definitions below (newest first) with a Make Stable button, a New button, and swipe-to-delete on earlier definitions.
+- **Edit (`ConceptDetailView`)** and **Capture (`CaptureSheet`):** editing and creating concepts.
+
+## Data model
+
+- **Concept** holds only `id`, `term`, `context`, `createdAt`, `modifiedAt`, and `archivedAt`. The combination of term and context is unique.
+- **Definition** holds all definition text: `id`, `text`, `isStable`, `createdAt`, `modifiedAt`, and its concept. The app keeps exactly one stable definition per concept, and the main view shows that one.
+- There is no fixed list of contexts. Users choose any context that fits their own knowledge.
+- Development stages, genus, differentia, and notes were removed from Concept to keep the foundation simple. Genus and differentia may return later, likely on Definition.
+- Where examples belong (on Concept, on Definition, or as their own entity) is still an open design question; the main view shows a placeholder for now.
+- The store is local only (`cloudKitDatabase: .none`), because CloudKit sync does not support unique constraints.
 
 ## Version 1.0 essentials
 
 The first version is complete when a user can independently create, define, relate, and organize concepts into a navigable hierarchy of knowledge grounded in concrete examples.
 
 - **Library:** create, search, edit, and retrieve concepts
-- **Definition:** identify the nature of a concept's units by genus and differentia, and record its examples and references
+- **Definition:** identify the nature of a concept's units, and record its examples and references
 - **Integration:** classify concepts into genus–species relationships, relate them, visualize the conceptual hierarchy, and identify epistemological dependencies
 
-Definitions are governed by five principles: genus and differentia, reference, scope, fundamentality, and unit-economy (one economical sentence).
+Definitions are governed by five principles: genus and differentia, reference, scope, fundamentality, and unit-economy (one economical sentence). Structured genus and differentia fields are a possible future addition.
 
 The planned layout is a single column on iPhone. On iPhone Duo, closed is that same compact layout. Open, the searchable library sits beside the selected concept and its hierarchy, and the selection is kept when you fold or unfold.
-
-Example from the design: *Man* is defined as a rational animal (genus *Animal*, differentia *rational*), with units Aristotle and Socrates, in the hierarchy Existent, Entity, Living entity, Animal, Man.
 
 Later additions include definition assessment, concept comparison, contradiction detection, active recall, learning analytics, AI assistance, knowledge sharing, and spatial visualization on Apple Vision Pro.
 
@@ -35,10 +52,11 @@ Later additions include definition assessment, concept comparison, contradiction
 
 - Swift 5
 - SwiftUI
-- SwiftData
+- SwiftData (local store)
+- Swift Testing for unit tests
 - CloudKit entitlements are included for iCloud sync; sync is not enabled in the app yet
 
-Bundle ID: `com.marshallwalker.Concepts`. Deployment target: iOS 27.0. Destinations: iPhone, iPad, and Apple Vision Pro.
+The `Concepts` source folder is file-system synchronized with Xcode and organized into `App and Configuration`, `Models`, `Views`, and `Tests`.
 
 ## Build
 
@@ -51,16 +69,24 @@ Data is stored on the device. Create a concept, quit and relaunch, and it should
 
 ## Continuous integration
 
-Xcode Cloud builds the **Concepts** scheme for iOS and visionOS on `main`, and runs the unit tests on an iPhone Duo simulator.
+The Xcode Cloud **Default** workflow builds the **Concepts** scheme for iOS and visionOS on every push to `main`, and runs the unit tests on an iPhone Duo simulator.
+
+## Recent changes
+
+- Silence unused withAnimation results
+- Add DefinitionsOverviewView with stable switching
+- Add ConceptMainView
+- Restructure model: Definition entity, slim Concept, local-only store, new tests
 
 ## Status
 
-Concepts is in early Design (phase 02 of Definition, Design, Development, and Production), working toward version 1.0. Feature organization, screen sketches, and navigation are done. Next come the interactive prototype, user testing, the data model and persistence design, and an implementation plan.
+Concepts is building its interactive prototype, working toward version 1.0. The model now centers on Concept and Definition, and the main view and Definitions Overview from the screen sketches work with real data.
 
 Still to build in the prototype:
 
-- Genus–species classification, where a concept's genus is another concept
-- A Hierarchy screen for navigating wider and narrower abstractions
+- Define and build the conceptual hierarchy (genus–species classification, where a concept's genus is another concept), then a Hierarchy view for navigating wider and narrower abstractions
+- Decide where examples live, then replace the Example placeholder
+- Slim the Edit screen now that the Definitions Overview handles definitions
 - Epistemological dependencies and conceptual relationships
 - An adaptive layout for iPhone Duo, closed and unfolded
 - iCloud sync, then verified sync across devices
