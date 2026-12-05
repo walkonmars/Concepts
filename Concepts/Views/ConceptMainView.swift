@@ -99,6 +99,7 @@ struct ConceptMainView: View {
             SectionCard(title: "Definition") {
                 if let stable = concept.stableDefinition {
                     Text(stable.text)
+                        .fixedSize(horizontal: false, vertical: true)
                 } else {
                     Text("No stable definition yet")
                         .foregroundStyle(.secondary)
