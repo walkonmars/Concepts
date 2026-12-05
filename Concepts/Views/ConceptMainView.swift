@@ -1,43 +1,29 @@
+//
+//  ConceptMainView.swift
+//  Concepts
+//
+
 import SwiftUI
 import SwiftData
 
 struct ConceptMainView: View {
+    @Environment(\.modelContext) private var modelContext
     let concept: Concept
 
+    @State private var showingNewExample = false
+
+    // This concept's examples, in the order they were added.
+    private var links: [ConceptExample] {
+        (concept.conceptExamples ?? []).sorted { $0.order < $1.order }
+    }
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                // Header: term and context
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(concept.term)
-                        .font(.largeTitle.bold())
-                    Text(concept.context)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-
-                // Stable definition (tap to open Definitions Overview)
-                NavigationLink {
-                    DefinitionsOverviewView(concept: concept)
-                } label: {
-                    GroupBox("Definition") {
-                        if let stable = concept.stableDefinition {
-                            Text(stable.text)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        } else {
-                            Text("No stable definition yet")
-                                .foregroundStyle(.secondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    }
-                }
-                .buttonStyle(.plain)
-
-                // Placeholders for later
-                PlaceholderSection(title: "Example")
-                PlaceholderSection(title: "Conceptual Hierarchy")
+        GeometryReader { proxy in
+            if proxy.size.width > 700 {
+                wideLayout   // iPhone Duo, iPhone in landscape, iPad
+            } else {
+                narrowLayout // regular iPhone in portrait
             }
-            .padding()
         }
         .navigationTitle(concept.term)
         .navigationBarTitleDisplayMode(.inline)
@@ -48,18 +34,174 @@ struct ConceptMainView: View {
                 }
             }
         }
+        .sheet(isPresented: $showingNewExample) {
+            AddExampleSheet(concept: concept)
+        }
+    }
+
+    // MARK: - Layouts
+
+    // Two panes: Definition and Hierarchy share the left; Examples fill the right.
+    private var wideLayout: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 16) {
+                header
+                definitionCard
+                    .frame(maxHeight: .infinity)
+                hierarchyCard
+                    .frame(maxHeight: .infinity)
+            }
+            .padding()
+            .frame(maxWidth: .infinity)
+
+            Divider()
+
+            ScrollView {
+                examplesSection
+                    .padding()
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    // One column, scrolling, for narrow screens.
+    private var narrowLayout: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                header
+                definitionCard
+                    .frame(minHeight: 140)
+                examplesSection
+                hierarchyCard
+                    .frame(minHeight: 120)
+            }
+            .padding()
+        }
+    }
+
+    // MARK: - Pieces
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(concept.term)
+                .font(.largeTitle.bold())
+            Text(concept.context)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    // Tap to open the Definitions Overview.
+    private var definitionCard: some View {
+        NavigationLink {
+            DefinitionsOverviewView(concept: concept)
+        } label: {
+            SectionCard(title: "Definition") {
+                if let stable = concept.stableDefinition {
+                    Text(stable.text)
+                } else {
+                    Text("No stable definition yet")
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                Text("See all definitions")
+                    .font(.footnote)
+                    .foregroundStyle(.tint)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var hierarchyCard: some View {
+        SectionCard(title: "Conceptual Hierarchy") {
+            Text("Coming later")
+                .foregroundStyle(.tertiary)
+        }
+    }
+
+    private var examplesSection: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            HStack {
+                Text("Examples")
+                    .font(.title2.bold())
+                Spacer()
+                Button {
+                    showingNewExample = true
+                } label: {
+                    Label("New", systemImage: "plus")
+                }
+            }
+
+            if links.isEmpty {
+                ContentUnavailableView(
+                    "No Examples Yet",
+                    systemImage: "chevron.left.forwardslash.chevron.right",
+                    description: Text("Add code, text, or an image that shows this concept in use.")
+                )
+            } else {
+                ForEach(links) { link in
+                    if let example = link.example {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ExampleCardView(example: example)
+
+                            let others = otherConcepts(for: example)
+                            if !others.isEmpty {
+                                Text("Also in: " + others.joined(separator: " · "))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .contextMenu {
+                            Button("Remove from \(concept.term)", systemImage: "link.badge.minus",
+                                   role: .destructive) {
+                                unlink(link)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - Helpers
+
+    // Names of the other concepts that share this example.
+    private func otherConcepts(for example: Example) -> [String] {
+        (example.conceptLinks ?? [])
+            .compactMap { $0.concept }
+            .filter { $0 !== concept }
+            .map(\.term)
+    }
+
+    // Removes the example from this concept. The example itself is only
+    // deleted if no other concept still uses it.
+    private func unlink(_ link: ConceptExample) {
+        guard let example = link.example else { return }
+        let isLastLink = (example.conceptLinks ?? []).allSatisfy { $0 === link }
+        withAnimation {
+            modelContext.delete(link)
+            if isLastLink {
+                modelContext.delete(example)
+            }
+        }
     }
 }
 
-struct PlaceholderSection: View {
+// A rounded card with a title, filling whatever space it's given.
+struct SectionCard<Content: View>: View {
     let title: String
+    @ViewBuilder let content: Content
 
     var body: some View {
-        GroupBox(title) {
-            Text("Coming later")
-                .foregroundStyle(.tertiary)
-                .frame(maxWidth: .infinity, minHeight: 60)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.headline)
+            content
         }
+        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color(.secondarySystemBackground),
+                    in: RoundedRectangle(cornerRadius: 16))
     }
 }
 
@@ -69,10 +211,26 @@ struct PlaceholderSection: View {
         for: Concept.self, Definition.self, Example.self, ConceptExample.self,
         configurations: config
     )
-    let concept = Concept(term: "Token", context: "Programming")
-    container.mainContext.insert(concept)
-    concept.addDefinition("The smallest meaningful unit of code a compiler reads.",
-                          makeStable: true, in: container.mainContext)
-    return NavigationStack { ConceptMainView(concept: concept) }
+    let context = container.mainContext
+
+    let token = Concept(term: "Token", context: "Programming")
+    let model = Concept(term: "Model", context: "SwiftData")
+    context.insert(token)
+    context.insert(model)
+    token.addDefinition("The smallest meaningful unit of code a compiler reads.",
+                        makeStable: true, in: context)
+
+    let split = Example(title: "Splitting source into tokens", kind: .code,
+                        bodyText: "let tokens = source\n    .split(separator: \" \")")
+    let swiftData = Example(title: "A SwiftData model", kind: .code,
+                            bodyText: "@Model\nclass Concept {\n    var term: String = \"\"\n}",
+                            note: "@Model makes this class persist.")
+    context.insert(split)
+    context.insert(swiftData)
+    context.insert(ConceptExample(concept: token, example: split, order: 0))
+    context.insert(ConceptExample(concept: token, example: swiftData, order: 1))
+    context.insert(ConceptExample(concept: model, example: swiftData, order: 0))
+
+    return NavigationStack { ConceptMainView(concept: token) }
         .modelContainer(container)
 }
