@@ -5,6 +5,7 @@
 
 import SwiftUI
 import SwiftData
+import PhotosUI
 
 struct AddExampleSheet: View {
     @Environment(\.modelContext) private var modelContext
@@ -17,6 +18,11 @@ struct AddExampleSheet: View {
     @State private var bodyText: String = ""
     @State private var language: String = "Swift"
     @State private var note: String = ""
+
+    // Image picking
+    @State private var pickedItem: PhotosPickerItem?
+    @State private var imageData: Data?
+    @State private var isLoadingImage = false
 
     var body: some View {
         NavigationStack {
@@ -57,8 +63,21 @@ struct AddExampleSheet: View {
                     }
                 case .image:
                     Section("Image") {
-                        Text("Image examples come in a later step.")
-                            .foregroundStyle(.secondary)
+                        if let imageData, let uiImage = UIImage(data: imageData) {
+                            Image(uiImage: uiImage)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(maxHeight: 240)
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                        } else if isLoadingImage {
+                            ProgressView()
+                                .frame(maxWidth: .infinity)
+                        }
+
+                        PhotosPicker(selection: $pickedItem, matching: .images) {
+                            Label(imageData == nil ? "Choose Photo" : "Change Photo",
+                                  systemImage: "photo.on.rectangle")
+                        }
                     }
                 }
 
@@ -77,6 +96,10 @@ struct AddExampleSheet: View {
                         .disabled(!canSave)
                 }
             }
+            // Runs whenever a new photo is picked.
+            .task(id: pickedItem) {
+                await loadPickedImage()
+            }
         }
     }
 
@@ -90,8 +113,34 @@ struct AddExampleSheet: View {
         case .code, .text:
             return !trimmed(bodyText).isEmpty
         case .image:
-            return false // turned on in step 3
+            return imageData != nil
         }
+    }
+
+    // Reads the picked photo, shrinks it, and keeps it as JPEG data.
+    private func loadPickedImage() async {
+        guard let pickedItem else { return }
+        isLoadingImage = true
+        defer { isLoadingImage = false }
+
+        if let data = try? await pickedItem.loadTransferable(type: Data.self),
+           let uiImage = UIImage(data: data) {
+            imageData = Self.shrunkJPEG(uiImage)
+        }
+    }
+
+    // Limits the longest side to 2000 pixels so photos don't bloat storage.
+    static func shrunkJPEG(_ image: UIImage, maxSide: CGFloat = 2000) -> Data? {
+        let longest = max(image.size.width, image.size.height)
+        let scale = min(1, maxSide / longest)
+        let newSize = CGSize(width: image.size.width * scale,
+                             height: image.size.height * scale)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let resized = UIGraphicsImageRenderer(size: newSize, format: format).image { _ in
+            image.draw(in: CGRect(origin: .zero, size: newSize))
+        }
+        return resized.jpegData(compressionQuality: 0.8)
     }
 
     private func save() {
@@ -99,9 +148,10 @@ struct AddExampleSheet: View {
         let example = Example(
             title: trimmed(title),
             kind: kind,
-            bodyText: bodyText,
+            bodyText: kind == .image ? "" : bodyText,
             language: cleanLanguage.isEmpty ? "Swift" : cleanLanguage,
-            note: trimmed(note)
+            note: trimmed(note),
+            imageData: kind == .image ? imageData : nil
         )
         modelContext.insert(example)
 
