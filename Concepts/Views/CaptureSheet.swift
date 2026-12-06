@@ -15,6 +15,12 @@ struct CaptureSheet: View {
 
     @State private var term: String = ""
     @State private var context: String = ""
+    @State private var definitionText: String = ""
+    @State private var makeStable: Bool = true
+
+    // Which field has the keyboard, so Return can move you forward.
+    private enum Field: Hashable { case term, context, definition }
+    @FocusState private var focusedField: Field?
 
     private var cleanedTerm: String {
         term.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -22,6 +28,10 @@ struct CaptureSheet: View {
 
     private var cleanedContext: String {
         Concept.cleanContext(context)
+    }
+
+    private var cleanedDefinition: String {
+        definitionText.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     // Contexts already used, alphabetized, filtered by what's typed.
@@ -47,24 +57,45 @@ struct CaptureSheet: View {
                 Section {
                     TextField("Term", text: $term)
                         .textInputAutocapitalization(.never)
+                        .focused($focusedField, equals: .term)
+                        .submitLabel(.next)
+                        .onSubmit { focusedField = .context }
                 }
 
                 Section {
                     TextField("Context (e.g. Physics)", text: $context)
                         .textInputAutocapitalization(.words)
+                        .focused($focusedField, equals: .context)
+                        .submitLabel(.next)
+                        .onSubmit { focusedField = .definition }
 
                     if !suggestions.isEmpty {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack {
                                 ForEach(suggestions, id: \.self) { suggestion in
-                                    Button(suggestion) { context = suggestion }
-                                        .buttonStyle(.bordered)
+                                    Button(suggestion) {
+                                        context = suggestion
+                                        focusedField = .definition
+                                    }
+                                    .buttonStyle(.bordered)
                                 }
                             }
                         }
                     }
                 } footer: {
                     Text("Saved as \"\(cleanedContext)\". Leave blank for General.")
+                }
+
+                Section {
+                    TextField("Definition (optional)", text: $definitionText, axis: .vertical)
+                        .lineLimit(3...8)
+                        .focused($focusedField, equals: .definition)
+
+                    if !cleanedDefinition.isEmpty {
+                        Toggle("Use as stable definition", isOn: $makeStable)
+                    }
+                } footer: {
+                    Text("You can add or refine definitions later.")
                 }
 
                 if isDuplicate {
@@ -76,6 +107,7 @@ struct CaptureSheet: View {
                 }
             }
             .navigationTitle("New Concept")
+            .onAppear { focusedField = .term }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -91,6 +123,12 @@ struct CaptureSheet: View {
     private func saveConcept() {
         let newConcept = Concept(term: cleanedTerm, context: cleanedContext)
         modelContext.insert(newConcept)
+
+        // Only create a Definition if something was typed.
+        if !cleanedDefinition.isEmpty {
+            newConcept.addDefinition(cleanedDefinition, makeStable: makeStable, in: modelContext)
+        }
+
         do {
             try modelContext.save()
             dismiss()
