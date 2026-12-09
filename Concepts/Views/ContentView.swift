@@ -11,6 +11,7 @@ struct ContentView: View {
     @Query(filter: #Predicate<Concept> { $0.archivedAt == nil }, sort: \Concept.createdAt, order: .reverse) private var concepts: [Concept]
     @State private var showingCaptureSheet = false
     @State private var searchText = ""
+    @State private var selectedConcept: Concept?
 
     var filteredConcepts: [Concept] {
         let filtered = concepts.filter { concept in
@@ -27,10 +28,10 @@ struct ContentView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            List {
+        NavigationSplitView {
+            List(selection: $selectedConcept) {
                 ForEach(filteredConcepts) { concept in
-                    NavigationLink(destination: ConceptMainView(concept: concept)) {
+                    NavigationLink(value: concept) {
                         VStack(alignment: .leading) {
                             Text(concept.term)
                                 .font(.headline)
@@ -68,16 +69,27 @@ struct ContentView: View {
             .textInputAutocapitalization(.never)
             .navigationTitle("Concepts")
             .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("New Concept", systemImage: "plus") {
                         showingCaptureSheet = true
-                    } label: {
-                        Image(systemName: "plus")
                     }
                 }
             }
             .sheet(isPresented: $showingCaptureSheet) {
                 CaptureSheet()
+            }
+        } detail: {
+            if let concept = selectedConcept {
+                NavigationStack {
+                    ConceptMainView(concept: concept)
+                }
+                .id(concept.id)
+            } else {
+                ContentUnavailableView(
+                    "Select a Concept",
+                    systemImage: "lightbulb",
+                    description: Text("Choose a concept from the list to see its definition and examples.")
+                )
             }
         }
     }
@@ -85,7 +97,9 @@ struct ContentView: View {
     private func archiveConcepts(offsets: IndexSet) {
         withAnimation {
             for index in offsets {
-                filteredConcepts[index].archivedAt = .now
+                let concept = filteredConcepts[index]
+                if selectedConcept == concept { selectedConcept = nil }
+                concept.archivedAt = .now
             }
         }
     }
