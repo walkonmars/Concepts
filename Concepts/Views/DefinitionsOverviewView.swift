@@ -32,6 +32,11 @@ struct DefinitionsOverviewView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
+                    .contextMenu {
+                        Button("Copy Definition", systemImage: "doc.on.doc") {
+                            UIPasteboard.general.string = stable.text
+                        }
+                    }
                 } else {
                     Text("No stable definition yet")
                         .foregroundStyle(.secondary)
@@ -56,6 +61,17 @@ struct DefinitionsOverviewView: View {
                             }
                             .buttonStyle(.bordered)
                             .font(.caption)
+                        }
+                    }
+                    .swipeActions(edge: .leading) {
+                        Button("Copy", systemImage: "doc.on.doc") {
+                            UIPasteboard.general.string = definition.text
+                        }
+                        .tint(.blue)
+                    }
+                    .contextMenu {
+                        Button("Copy Definition", systemImage: "doc.on.doc") {
+                            UIPasteboard.general.string = definition.text
                         }
                     }
                 }

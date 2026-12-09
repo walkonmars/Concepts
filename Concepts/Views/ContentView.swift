@@ -45,6 +45,21 @@ struct ContentView: View {
                                     .foregroundStyle(.secondary)
                             }
                         }
+                        .swipeActions(edge: .leading) {
+                            if let stable = concept.stableDefinition {
+                                Button("Copy", systemImage: "doc.on.doc") {
+                                    UIPasteboard.general.string = stable.text
+                                }
+                                .tint(.blue)
+                            }
+                        }
+                        .contextMenu {
+                            if let stable = concept.stableDefinition {
+                                Button("Copy Definition", systemImage: "doc.on.doc") {
+                                    UIPasteboard.general.string = stable.text
+                                }
+                            }
+                        }
                     }
                 }
                 .onDelete(perform: archiveConcepts)
