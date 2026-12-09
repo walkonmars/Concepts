@@ -111,6 +111,13 @@ struct ConceptMainView: View {
             }
         }
         .buttonStyle(.plain)
+        .contextMenu {
+            if let stable = concept.stableDefinition {
+                Button("Copy Definition", systemImage: "doc.on.doc") {
+                    UIPasteboard.general.string = stable.text
+                }
+            }
+        }
     }
 
     private var hierarchyCard: some View {
