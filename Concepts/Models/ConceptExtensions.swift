@@ -48,7 +48,7 @@ extension Concept {
     }
 
     var normalizedContext: String {
-        context.trimmingCharacters(in: .whitespacesAndNewlines)
+        contextName.trimmingCharacters(in: .whitespacesAndNewlines)
             .lowercased()
             .components(separatedBy: .whitespacesAndNewlines)
             .filter { !$0.isEmpty }
@@ -71,5 +71,14 @@ extension Concept {
     // old text field only if a concept somehow isn't linked yet.
     var contextName: String {
         conceptContext?.name ?? context
+    }
+    
+    // Puts this concept in the named context, creating the context if needed.
+    // Also keeps the old text field matching, until we remove it.
+    @MainActor func moveToContext(named rawName: String, in modelContext: ModelContext) {
+        let target = ConceptContext.findOrCreate(named: rawName, in: modelContext)
+        conceptContext = target
+        context = target.name
+        modifiedAt = .now
     }
 }

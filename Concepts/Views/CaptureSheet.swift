@@ -12,6 +12,8 @@ struct CaptureSheet: View {
 
     // All concepts, including archived ones, for suggestions and duplicate checks.
     @Query private var allConcepts: [Concept]
+    // Every context object, for suggestions.
+    @Query(sort: \ConceptContext.name) private var allContexts: [ConceptContext]
 
     @State private var term: String = ""
     @State private var context: String = ""
@@ -36,7 +38,7 @@ struct CaptureSheet: View {
 
     // Contexts already used, alphabetized, filtered by what's typed.
     private var suggestions: [String] {
-        let used = Set(allConcepts.map(\.context))
+        let used = Set(allContexts.map(\.name))
         let typed = context.trimmingCharacters(in: .whitespaces).lowercased()
         return used
             .filter { typed.isEmpty || $0.lowercased().hasPrefix(typed) }
@@ -121,9 +123,9 @@ struct CaptureSheet: View {
     }
 
     private func saveConcept() {
-        let newConcept = Concept(term: cleanedTerm, context: cleanedContext)
+        let newConcept = Concept(term: cleanedTerm)
         modelContext.insert(newConcept)
-        newConcept.conceptContext = ConceptContext.findOrCreate(named: cleanedContext, in: modelContext)
+        newConcept.moveToContext(named: cleanedContext, in: modelContext)
 
         // Only create a Definition if something was typed.
         if !cleanedDefinition.isEmpty {

@@ -12,12 +12,22 @@ struct ConceptDetailView: View {
 
     @State private var showingAddExampleSheet = false
     @State private var newDefinition: String = ""
+    @Query private var allConcepts: [Concept]
+    @State private var contextDraft: String = ""
+    @State private var contextClash: String? = nil
 
     var body: some View {
         Form {
             Section("Core") {
                 TextField("Term", text: $concept.term)
-                TextField("Context", text: $concept.context)
+                TextField("Context", text: $contextDraft)
+                    .textInputAutocapitalization(.words)
+                    .onSubmit { applyContext() }
+                if let contextClash {
+                    Text(contextClash)
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                }
             }
 
             Section("Definition") {
@@ -93,10 +103,34 @@ struct ConceptDetailView: View {
                 }
             }
         }
+        .onAppear { contextDraft = concept.contextName }
+        .onDisappear { applyContext() }
         .navigationTitle(concept.term)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingAddExampleSheet) {
             AddExampleSheet(concept: concept)
+        }
+    }
+    // Moves the concept to the typed context, unless that would duplicate
+    // another concept with the same term there.
+    private func applyContext() {
+        let cleaned = Concept.cleanContext(contextDraft)
+        guard cleaned.lowercased() != concept.normalizedContext else {
+            contextClash = nil
+            return
+        }
+        let clash = allConcepts.contains {
+            $0 !== concept &&
+            $0.normalizedTerm == concept.normalizedTerm &&
+            $0.normalizedContext == cleaned.lowercased()
+        }
+        if clash {
+            contextClash = "\"\(concept.term)\" already exists in \(cleaned)."
+            contextDraft = concept.contextName
+        } else {
+            concept.moveToContext(named: cleaned, in: modelContext)
+            contextDraft = concept.contextName
+            contextClash = nil
         }
     }
 }
