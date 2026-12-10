@@ -1,3 +1,5 @@
+// xcode: set sdk=iOS
+
 //
 //  Concept.swift
 //  Concepts
@@ -22,6 +24,22 @@ final class Concept {
 
     @Relationship(deleteRule: .cascade, inverse: \Definition.concept)
     var definitions: [Definition]? = []
+    
+    // MARK: Hierarchy links
+
+    // The concept this one is a kind of. Nil means it's the top of its own ladder.
+    @Relationship(deleteRule: .nullify, inverse: \Concept.species)
+    var genus: Concept? = nil
+
+    // Every concept that names this one as its genus. SwiftData fills this in.
+    var species: [Concept]? = []
+
+    // The units this concept is composed of (whole–constituents, not kind-of).
+    @Relationship(deleteRule: .nullify, inverse: \Concept.wholes)
+    var constituents: [Concept]? = []
+
+    // Every concept that lists this one as a constituent. SwiftData fills this in.
+    var wholes: [Concept]? = []
 
     init(term: String, context: String = "General") {
         self.id = UUID()
