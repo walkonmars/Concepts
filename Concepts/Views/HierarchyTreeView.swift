@@ -13,60 +13,88 @@ struct HierarchyTreeView: View {
 
     private let lineColor = Color.secondary.opacity(0.5)
 
-    // Every kind of this concept's genus, including this one, in the order you formed them.
-    private var siblings: [Concept] {
-        (concept.genus?.species ?? [])
+    // Unarchived concepts, in the order you formed them.
+    private func ordered(_ items: [Concept]?) -> [Concept] {
+        (items ?? [])
             .filter { $0.archivedAt == nil }
             .sorted { $0.createdAt < $1.createdAt }
     }
 
+    private var siblings: [Concept] { ordered(concept.genus?.species) }
+    private var ownSpecies: [Concept] { ordered(concept.species) }
+
     var body: some View {
-        if let genus = concept.genus {
-            // Centered if it fits on the card; scrolls sideways if it doesn't.
-            ViewThatFits(in: .horizontal) {
-                tree(genus: genus)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    tree(genus: genus)
-                }
+        // Centered if it fits on the card; scrolls sideways if it doesn't.
+        ViewThatFits(in: .horizontal) {
+            tree
+            ScrollView(.horizontal, showsIndicators: false) {
+                tree
             }
-        } else {
-            VStack(spacing: 6) {
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var tree: some View {
+        VStack(spacing: 0) {
+            if let genus = concept.genus {
+                node(genus)
+                verticalLine
+                HStack(alignment: .top, spacing: 0) {
+                    ForEach(Array(siblings.enumerated()), id: \.element.id) { index, sibling in
+                        VStack(spacing: 0) {
+                            verticalLine
+                            node(sibling)
+                            if sibling == concept {
+                                speciesBelow
+                            }
+                        }
+                        .padding(.horizontal, 6)
+                        .overlay(alignment: .top) {
+                            barSlice(index: index, count: siblings.count)
+                        }
+                    }
+                }
+            } else {
                 node(concept)
+                speciesBelow
                 Text("Top of its ladder")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity)
-        }
-    }
-
-    // Genus, a line down, then the row of siblings.
-    private func tree(genus: Concept) -> some View {
-        VStack(spacing: 0) {
-            node(genus)
-            Rectangle().fill(lineColor).frame(width: 1, height: 12)
-            HStack(alignment: .top, spacing: 0) {
-                ForEach(Array(siblings.enumerated()), id: \.element.id) { index, sibling in
-                    childCell(sibling, index: index, count: siblings.count)
-                }
+                    .padding(.top, 6)
             }
         }
         .padding(.vertical, 4)
     }
 
-    // One sibling with its connector: a short line up, and its share of the bar across.
-    private func childCell(_ child: Concept, index: Int, count: Int) -> some View {
-        VStack(spacing: 0) {
-            Rectangle().fill(lineColor).frame(width: 1, height: 12)
-            node(child)
-        }
-        .padding(.horizontal, 6)
-        .overlay(alignment: .top) {
-            // The bar spans each cell, except the outer halves of the first and last.
-            HStack(spacing: 0) {
-                Rectangle().fill(index == 0 ? Color.clear : lineColor).frame(height: 1)
-                Rectangle().fill(index == count - 1 ? Color.clear : lineColor).frame(height: 1)
+    // This concept's own kinds, hanging below it. Empty when it has none.
+    @ViewBuilder
+    private var speciesBelow: some View {
+        if !ownSpecies.isEmpty {
+            verticalLine
+            HStack(alignment: .top, spacing: 0) {
+                ForEach(Array(ownSpecies.enumerated()), id: \.element.id) { index, kind in
+                    VStack(spacing: 0) {
+                        verticalLine
+                        node(kind)
+                    }
+                    .padding(.horizontal, 6)
+                    .overlay(alignment: .top) {
+                        barSlice(index: index, count: ownSpecies.count)
+                    }
+                }
             }
+        }
+    }
+
+    private var verticalLine: some View {
+        Rectangle().fill(lineColor).frame(width: 1, height: 12)
+    }
+
+    // Each cell's share of the bar across; the outer halves of the ends stay clear.
+    private func barSlice(index: Int, count: Int) -> some View {
+        HStack(spacing: 0) {
+            Rectangle().fill(index == 0 ? Color.clear : lineColor).frame(height: 1)
+            Rectangle().fill(index == count - 1 ? Color.clear : lineColor).frame(height: 1)
         }
     }
 
