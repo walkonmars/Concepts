@@ -123,6 +123,7 @@ struct CaptureSheet: View {
     private func saveConcept() {
         let newConcept = Concept(term: cleanedTerm, context: cleanedContext)
         modelContext.insert(newConcept)
+        newConcept.conceptContext = ConceptContext.findOrCreate(named: cleanedContext, in: modelContext)
 
         // Only create a Definition if something was typed.
         if !cleanedDefinition.isEmpty {

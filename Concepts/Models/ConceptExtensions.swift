@@ -66,4 +66,10 @@ extension Concept {
         let cleaned = words.joined(separator: " ")
         return cleaned.isEmpty ? "General" : cleaned
     }
+    
+    // The context name to show. Reads the new model, and falls back to the
+    // old text field only if a concept somehow isn't linked yet.
+    var contextName: String {
+        conceptContext?.name ?? context
+    }
 }

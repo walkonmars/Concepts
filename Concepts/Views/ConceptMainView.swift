@@ -85,7 +85,7 @@ struct ConceptMainView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(concept.term)
                 .font(.largeTitle.bold())
-            Text(concept.context)
+            Text(concept.contextName)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }

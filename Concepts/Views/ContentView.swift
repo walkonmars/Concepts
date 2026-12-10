@@ -17,7 +17,7 @@ struct ContentView: View {
         let filtered = concepts.filter { concept in
             searchText.isEmpty ||
             concept.term.localizedCaseInsensitiveContains(searchText) ||
-            concept.context.localizedCaseInsensitiveContains(searchText) ||
+            concept.contextName.localizedCaseInsensitiveContains(searchText) ||
             (concept.stableDefinition?.text.localizedCaseInsensitiveContains(searchText) ?? false)
         }
 
@@ -41,7 +41,7 @@ struct ContentView: View {
                                     .font(.subheadline)
                                     .foregroundStyle(.secondary)
                             } else {
-                                Text(concept.context)
+                                Text(concept.contextName)
                                     .font(.subheadline)
                                     .foregroundStyle(.secondary)
                             }

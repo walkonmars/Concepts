@@ -31,3 +31,18 @@ final class ConceptContext {
         self.createdAt = .now
     }
 }
+
+extension ConceptContext {
+    // Returns the context with this name (ignoring case), creating it if needed.
+    @MainActor
+    static func findOrCreate(named rawName: String, in modelContext: ModelContext) -> ConceptContext {
+        let name = Concept.cleanContext(rawName)
+        let all = (try? modelContext.fetch(FetchDescriptor<ConceptContext>())) ?? []
+        if let found = all.first(where: { $0.name.lowercased() == name.lowercased() }) {
+            return found
+        }
+        let newContext = ConceptContext(name: name)
+        modelContext.insert(newContext)
+        return newContext
+    }
+}
