@@ -12,7 +12,9 @@ struct ConceptsApp: App {
         let schema = Schema([Concept.self, Definition.self, Example.self, ConceptExample.self, ConceptContext.self])
         let config = ModelConfiguration(schema: schema, cloudKitDatabase: .none)
         do {
-            return try ModelContainer(for: schema, configurations: config)
+            let container = try ModelContainer(for: schema, configurations: config)
+            ContextMigration.linkConceptsToContexts(in: container.mainContext)
+            return container
         } catch {
             fatalError("Could not create ModelContainer: \(error)")
         }
