@@ -1,0 +1,53 @@
+//
+//  HierarchyRules.swift
+//  Concepts
+//
+
+import Foundation
+import SwiftData
+
+extension ConceptContext {
+    // This context and every context it sits inside, nearest first.
+    var selfAndAncestors: [ConceptContext] {
+        var result: [ConceptContext] = []
+        var current: ConceptContext? = self
+        while let item = current, !result.contains(item) {
+            result.append(item)
+            current = item.parent
+        }
+        return result
+    }
+}
+
+extension Concept {
+    // True if `candidate` is in this concept's context or one it sits inside.
+    // Links may point to the same context or upward, never sideways.
+    func canLink(to candidate: Concept) -> Bool {
+        guard let mine = conceptContext, let theirs = candidate.conceptContext else { return false }
+        return mine.selfAndAncestors.contains(theirs)
+    }
+
+    // Why `candidate` can't be this concept's genus, or nil if it can.
+    func genusProblem(with candidate: Concept) -> String? {
+        if candidate == self {
+            return "A concept can't be a kind of itself."
+        }
+        // Climb from the candidate up through its genus links.
+        // Reaching this concept means the new link would close a loop.
+        var visited: Set<PersistentIdentifier> = []
+        var current: Concept? = candidate
+        while let step = current, visited.insert(step.persistentModelID).inserted {
+            if step == self {
+                return "\(candidate.term) is already a kind of \(term)."
+            }
+            current = step.genus
+        }
+        return nil
+    }
+
+    // Sets this concept's genus, or clears it with nil.
+    func setGenus(_ newGenus: Concept?) {
+        genus = newGenus
+        modifiedAt = .now
+    }
+}

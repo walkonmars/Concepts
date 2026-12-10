@@ -11,6 +11,7 @@ struct ConceptMainView: View {
     let concept: Concept
 
     @State private var showingNewExample = false
+    @State private var showingGenusPicker = false
 
     // This concept's examples, in the order they were added.
     private var links: [ConceptExample] {
@@ -36,6 +37,9 @@ struct ConceptMainView: View {
         }
         .sheet(isPresented: $showingNewExample) {
             AddExampleSheet(concept: concept)
+        }
+        .sheet(isPresented: $showingGenusPicker) {
+            GenusPickerSheet(concept: concept)
         }
     }
 
@@ -123,6 +127,11 @@ struct ConceptMainView: View {
     private var hierarchyCard: some View {
         SectionCard(title: "Hierarchy") {
             HierarchyTreeView(concept: concept)
+            Button(concept.genus == nil ? "Set genus" : "Change genus") {
+                showingGenusPicker = true
+            }
+            .font(.subheadline)
+            .frame(maxWidth: .infinity)
         }
     }
 
