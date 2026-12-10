@@ -12,7 +12,7 @@ struct ConceptsTests {
 
     // A fresh, throwaway database for each test, kept in memory only.
     func makeContext() throws -> ModelContext {
-        let schema = Schema([Concept.self, Definition.self, Example.self, ConceptExample.self])
+        let schema = Schema([Concept.self, Definition.self, Example.self, ConceptExample.self, ConceptContext.self])
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         let container = try ModelContainer(for: schema, configurations: config)
         return ModelContext(container)

@@ -9,7 +9,7 @@ import SwiftData
 @main
 struct ConceptsApp: App {
     let container: ModelContainer = {
-        let schema = Schema([Concept.self, Definition.self, Example.self, ConceptExample.self])
+        let schema = Schema([Concept.self, Definition.self, Example.self, ConceptExample.self, ConceptContext.self])
         let config = ModelConfiguration(schema: schema, cloudKitDatabase: .none)
         do {
             return try ModelContainer(for: schema, configurations: config)

@@ -40,6 +40,9 @@ final class Concept {
 
     // Every concept that lists this one as a constituent. SwiftData fills this in.
     var wholes: [Concept]? = []
+    
+    // The context object this concept belongs to. Replaces the text field later.
+    var conceptContext: ConceptContext? = nil
 
     init(term: String, context: String = "General") {
         self.id = UUID()
