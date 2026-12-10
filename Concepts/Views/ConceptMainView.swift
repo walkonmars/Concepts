@@ -121,9 +121,8 @@ struct ConceptMainView: View {
     }
 
     private var hierarchyCard: some View {
-        SectionCard(title: "Conceptual Hierarchy") {
-            Text("Coming later")
-                .foregroundStyle(.tertiary)
+        SectionCard(title: "Hierarchy") {
+            HierarchyTreeView(concept: concept)
         }
     }
 
