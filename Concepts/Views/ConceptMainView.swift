@@ -12,6 +12,7 @@ struct ConceptMainView: View {
 
     @State private var showingNewExample = false
     @State private var showingGenusPicker = false
+    @State private var showingConstituentsPicker = false
 
     // This concept's examples, in the order they were added.
     private var links: [ConceptExample] {
@@ -40,6 +41,9 @@ struct ConceptMainView: View {
         }
         .sheet(isPresented: $showingGenusPicker) {
             GenusPickerSheet(concept: concept)
+        }
+        .sheet(isPresented: $showingConstituentsPicker) {
+            ConstituentsPickerSheet(concept: concept)
         }
     }
 
@@ -132,6 +136,55 @@ struct ConceptMainView: View {
             }
             .font(.subheadline)
             .frame(maxWidth: .infinity)
+
+            Divider()
+                .padding(.vertical, 4)
+
+            composedOfRow
+        }
+    }
+    
+    private var activeConstituents: [Concept] {
+        (concept.constituents ?? [])
+            .filter { $0.archivedAt == nil }
+            .sorted { $0.createdAt < $1.createdAt }
+    }
+
+    private var composedOfRow: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Composed of")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button(activeConstituents.isEmpty ? "Add" : "Edit") {
+                    showingConstituentsPicker = true
+                }
+                .font(.caption)
+            }
+
+            if !activeConstituents.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(activeConstituents) { part in
+                            NavigationLink {
+                                ConceptMainView(concept: part)
+                            } label: {
+                                Text(part.term)
+                                    .font(.subheadline)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(Color(.tertiarySystemBackground), in: Capsule())
+                                    .overlay(
+                                        Capsule()
+                                            .stroke(Color.secondary.opacity(0.4), lineWidth: 1)
+                                    )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
         }
     }
 

@@ -61,4 +61,35 @@ extension Concept {
         genus = newGenus
         modifiedAt = .now
     }
+    
+    // Why `candidate` can't be a constituent of this concept, or nil if it can.
+    func constituentProblem(with candidate: Concept) -> String? {
+        if candidate == self {
+            return "A concept can't be composed of itself."
+        }
+        // Walk from the candidate through its constituents.
+        // Reaching this concept means the new link would close a loop.
+        var visited: Set<PersistentIdentifier> = []
+        var stack: [Concept] = [candidate]
+        while let step = stack.popLast() {
+            guard visited.insert(step.persistentModelID).inserted else { continue }
+            if step == self {
+                return "\(candidate.term) is already composed of \(term)."
+            }
+            stack.append(contentsOf: step.constituents ?? [])
+        }
+        return nil
+    }
+
+    // Adds or removes a constituent on this concept.
+    func toggleConstituent(_ candidate: Concept) {
+        var current = constituents ?? []
+        if let index = current.firstIndex(of: candidate) {
+            current.remove(at: index)
+        } else {
+            current.append(candidate)
+        }
+        constituents = current
+        modifiedAt = .now
+    }
 }
