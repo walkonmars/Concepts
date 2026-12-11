@@ -92,4 +92,37 @@ extension Concept {
         constituents = current
         modifiedAt = .now
     }
+    
+    // The full chain from the top of this concept's ladder down to itself.
+    var ladderToTop: [Concept] {
+        var chain: [Concept] = []
+        var visited: Set<PersistentIdentifier> = []
+        var current: Concept? = self
+        while let step = current, visited.insert(step.persistentModelID).inserted {
+            chain.append(step)
+            current = step.genus
+        }
+        return chain.reversed()
+    }
+
+    // Why this concept can't be inserted between `upper` and `lower`, or nil if it can.
+    func insertProblem(between upper: Concept, and lower: Concept) -> String? {
+        if self == upper || self == lower {
+            return "Already one of these rungs."
+        }
+        if let lowerIssue = lower.genusProblem(with: self) {
+            return lowerIssue
+        }
+        if let upperIssue = genusProblem(with: upper) {
+            return upperIssue
+        }
+        return nil
+    }
+
+    // Splices `middle` between `upper` and `lower` (upper -> middle -> lower).
+    static func insert(_ middle: Concept, between upper: Concept, and lower: Concept) {
+        middle.setGenus(upper)
+        lower.setGenus(middle)
+    }
 }
+

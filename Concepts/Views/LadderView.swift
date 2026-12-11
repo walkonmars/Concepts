@@ -2,17 +2,219 @@
 //  LadderView.swift
 //  Concepts
 //
-//  Created by Marshall Walker on 12/11/26.
-//
 
 import SwiftUI
+import SwiftData
 
+// Shows the full genus chain from the top down to this concept,
+// with + buttons to insert a concept between any two rungs.
 struct LadderView: View {
+    let concept: Concept
+
+    @State private var insertionGap: RungGap?
+    @State private var showingGenusPicker = false
+
+    private var ladder: [Concept] { concept.ladderToTop }
+
+    private var ownSpecies: [Concept] {
+        (concept.species ?? [])
+            .filter { $0.archivedAt == nil }
+            .sorted { $0.createdAt < $1.createdAt }
+    }
+
     var body: some View {
-        Text(/*@START_MENU_TOKEN@*/"Hello, World!"/*@END_MENU_TOKEN@*/)
+        ScrollView {
+            VStack(spacing: 0) {
+                if ladder.count == 1 {
+                    Button("Set genus") {
+                        showingGenusPicker = true
+                    }
+                    .buttonStyle(.bordered)
+                    .padding(.bottom, 16)
+                }
+
+                ForEach(Array(ladder.enumerated()), id: \.element.id) { index, rung in
+                    rungCard(rung)
+
+                    if index < ladder.count - 1 {
+                        let next = ladder[index + 1]
+                        connector(between: rung, and: next)
+                    }
+                }
+
+                if !ownSpecies.isEmpty {
+                    VStack(spacing: 8) {
+                        Rectangle()
+                            .fill(Color.secondary.opacity(0.4))
+                            .frame(width: 1, height: 16)
+
+                        Text("Kinds of \(concept.term)")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(ownSpecies) { kind in
+                                    NavigationLink {
+                                        ConceptMainView(concept: kind)
+                                    } label: {
+                                        Text(kind.term)
+                                            .font(.subheadline)
+                                            .padding(.horizontal, 12)
+                                            .padding(.vertical, 6)
+                                            .background(Color(.tertiarySystemBackground), in: Capsule())
+                                            .overlay(
+                                                Capsule()
+                                                    .stroke(Color.secondary.opacity(0.4), lineWidth: 1)
+                                            )
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(.horizontal)
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding()
+        }
+        .navigationTitle("Ladder")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $insertionGap) { gap in
+            InsertRungSheet(upper: gap.upper, lower: gap.lower)
+        }
+        .sheet(isPresented: $showingGenusPicker) {
+            GenusPickerSheet(concept: concept)
+        }
+    }
+
+    @ViewBuilder
+    private func rungCard(_ rung: Concept) -> some View {
+        let isCurrent = rung == concept
+        let box = VStack(spacing: 2) {
+            Text(rung.term)
+                .font(.headline)
+            Text(rung.contextName)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .frame(minWidth: 180)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(
+            isCurrent ? Color.accentColor.opacity(0.18) : Color(.secondarySystemBackground),
+            in: RoundedRectangle(cornerRadius: 12)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(isCurrent ? Color.accentColor : Color.secondary.opacity(0.4),
+                        lineWidth: isCurrent ? 2 : 1)
+        )
+
+        if isCurrent {
+            box
+        } else {
+            NavigationLink {
+                ConceptMainView(concept: rung)
+            } label: {
+                box
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func connector(between upper: Concept, and lower: Concept) -> some View {
+        VStack(spacing: 0) {
+            Rectangle()
+                .fill(Color.secondary.opacity(0.4))
+                .frame(width: 1, height: 14)
+
+            Button {
+                insertionGap = RungGap(upper: upper, lower: lower)
+            } label: {
+                Image(systemName: "plus.circle.fill")
+                    .font(.title3)
+                    .foregroundStyle(.tint)
+            }
+            .accessibilityLabel("Insert between \(upper.term) and \(lower.term)")
+
+            Rectangle()
+                .fill(Color.secondary.opacity(0.4))
+                .frame(width: 1, height: 14)
+        }
     }
 }
 
-#Preview {
-    LadderView()
+private struct RungGap: Identifiable {
+    let id = UUID()
+    let upper: Concept
+    let lower: Concept
+}
+
+private struct InsertRungSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Query(filter: #Predicate<Concept> { $0.archivedAt == nil }, sort: \Concept.term)
+    private var allConcepts: [Concept]
+
+    let upper: Concept
+    let lower: Concept
+    @State private var searchText = ""
+
+    // Candidate must be linkable from `lower` and able to link up to `upper`.
+    private var candidates: [Concept] {
+        allConcepts
+            .filter { lower.canLink(to: $0) && $0.canLink(to: upper) }
+            .filter { searchText.isEmpty || $0.term.localizedCaseInsensitiveContains(searchText) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(candidates) { candidate in
+                        row(for: candidate)
+                    }
+                } footer: {
+                    Text("Places the chosen concept under \(upper.term) and makes it the genus of \(lower.term).")
+                }
+            }
+            .searchable(text: $searchText, prompt: "Search concepts")
+            .navigationTitle("Insert Between")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func row(for candidate: Concept) -> some View {
+        let problem = candidate.insertProblem(between: upper, and: lower)
+        Button {
+            Concept.insert(candidate, between: upper, and: lower)
+            dismiss()
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(candidate.term)
+                    if let problem {
+                        Text(problem)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Spacer()
+                Text(candidate.contextName)
+                    .font(.caption)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Color(.tertiarySystemFill), in: Capsule())
+            }
+        }
+        .foregroundStyle(problem == nil ? .primary : .secondary)
+        .disabled(problem != nil)
+    }
 }

@@ -130,6 +130,14 @@ struct ConceptMainView: View {
 
     private var hierarchyCard: some View {
         SectionCard(title: "Hierarchy") {
+            NavigationLink {
+                LadderView(concept: concept)
+            } label: {
+                Image(systemName: "chevron.left.forwardslash.chevron.right")
+                    .font(.subheadline)
+            }
+            .accessibilityLabel("Open full ladder")
+        } content: {
             HierarchyTreeView(concept: concept)
             Button(concept.genus == nil ? "Set genus" : "Change genus") {
                 showingGenusPicker = true
@@ -257,20 +265,44 @@ struct ConceptMainView: View {
 }
 
 // A rounded card with a title, filling whatever space it's given.
-struct SectionCard<Content: View>: View {
+// A rounded card with a title and an optional trailing header control.
+struct SectionCard<Trailing: View, Content: View>: View {
     let title: String
+    @ViewBuilder let trailing: Trailing
     @ViewBuilder let content: Content
+
+    init(
+        title: String,
+        @ViewBuilder trailing: () -> Trailing,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.title = title
+        self.trailing = trailing()
+        self.content = content()
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.headline)
+            HStack {
+                Text(title)
+                    .font(.headline)
+                Spacer()
+                trailing
+            }
             content
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color(.secondarySystemBackground),
                     in: RoundedRectangle(cornerRadius: 16))
+    }
+}
+
+extension SectionCard where Trailing == EmptyView {
+    init(title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.trailing = EmptyView()
+        self.content = content()
     }
 }
 
