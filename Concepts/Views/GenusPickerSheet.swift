@@ -14,6 +14,7 @@ struct GenusPickerSheet: View {
 
     let concept: Concept
     @State private var searchText = ""
+    @State private var showingNewConcept = false
 
     // Concepts in this context or above it, matching the search.
     private var candidates: [Concept] {
@@ -35,7 +36,13 @@ struct GenusPickerSheet: View {
                         Text("\(concept.term) becomes the top of its own ladder.")
                     }
                 }
-
+                Section {
+                    Button {
+                        showingNewConcept = true
+                    } label: {
+                        Label("New Concept…", systemImage: "plus")
+                    }
+                }
                 Section {
                     ForEach(candidates) { candidate in
                         row(for: candidate)
@@ -50,6 +57,14 @@ struct GenusPickerSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                }
+            }
+            .sheet(isPresented: $showingNewConcept) {
+                CaptureSheet(initialContext: concept.contextName) { created in
+                    if concept.canLink(to: created) {
+                        concept.setGenus(created)
+                        dismiss()
+                    }
                 }
             }
         }

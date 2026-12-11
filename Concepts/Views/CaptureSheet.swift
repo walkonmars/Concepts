@@ -16,7 +16,13 @@ struct CaptureSheet: View {
     @Query(sort: \ConceptContext.name) private var allContexts: [ConceptContext]
 
     @State private var term: String = ""
-    @State private var context: String = ""
+    let onCreated: ((Concept) -> Void)?
+    @State private var context: String
+
+    init(initialContext: String = "", onCreated: ((Concept) -> Void)? = nil) {
+        self.onCreated = onCreated
+        _context = State(initialValue: initialContext)
+    }
     @State private var definitionText: String = ""
     @State private var makeStable: Bool = true
 
@@ -134,6 +140,7 @@ struct CaptureSheet: View {
 
         do {
             try modelContext.save()
+            onCreated?(newConcept)
             dismiss()
         } catch {
             print("Failed to save concept: \(error)")

@@ -160,6 +160,8 @@ private struct InsertRungSheet: View {
     let upper: Concept
     let lower: Concept
     @State private var searchText = ""
+    @State private var showingNewConcept = false
+    @State private var pendingInsert: Concept?
 
     // Candidate must be linkable from `lower` and able to link up to `upper`.
     private var candidates: [Concept] {
@@ -171,6 +173,13 @@ private struct InsertRungSheet: View {
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    Button {
+                        showingNewConcept = true
+                    } label: {
+                        Label("New Concept…", systemImage: "plus")
+                    }
+                }
                 Section {
                     ForEach(candidates) { candidate in
                         row(for: candidate)
@@ -187,6 +196,34 @@ private struct InsertRungSheet: View {
                     Button("Cancel") { dismiss() }
                 }
             }
+            .sheet(isPresented: $showingNewConcept) {
+                CaptureSheet(initialContext: lower.contextName) { created in
+                    if lower.canLink(to: created) && created.canLink(to: upper) {
+                        Concept.insert(created, between: upper, and: lower)
+                        dismiss()
+                    }
+                }
+            }
+            .alert(
+                "Insert \(pendingInsert?.term ?? "")?",
+                isPresented: Binding(
+                    get: { pendingInsert != nil },
+                    set: { if !$0 { pendingInsert = nil } }
+                ),
+                presenting: pendingInsert
+            ) { candidate in
+                Button("Insert") {
+                    Concept.insert(candidate, between: upper, and: lower)
+                    dismiss()
+                }
+                Button("Cancel", role: .cancel) { }
+            } message: { candidate in
+                if let existing = candidate.genus, existing != upper {
+                    Text("Move \(lower.term)'s genus from \(upper.term) to \(candidate.term), and move \(candidate.term)'s genus from \(existing.term) to \(upper.term)?")
+                } else {
+                    Text("Move \(lower.term)'s genus from \(upper.term) to \(candidate.term)?")
+                }
+            }
         }
     }
 
@@ -194,8 +231,7 @@ private struct InsertRungSheet: View {
     private func row(for candidate: Concept) -> some View {
         let problem = candidate.insertProblem(between: upper, and: lower)
         Button {
-            Concept.insert(candidate, between: upper, and: lower)
-            dismiss()
+            pendingInsert = candidate
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {

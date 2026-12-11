@@ -14,6 +14,7 @@ struct ConstituentsPickerSheet: View {
 
     let concept: Concept
     @State private var searchText = ""
+    @State private var showingNewConcept = false
 
     private var candidates: [Concept] {
         allConcepts
@@ -24,6 +25,15 @@ struct ConstituentsPickerSheet: View {
     var body: some View {
         NavigationStack {
             List {
+                
+                Section {
+                    Button {
+                        showingNewConcept = true
+                    } label: {
+                        Label("New Concept…", systemImage: "plus")
+                    }
+                }
+                
                 Section {
                     ForEach(candidates) { candidate in
                         row(for: candidate)
@@ -38,6 +48,13 @@ struct ConstituentsPickerSheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
+                }
+            }
+            .sheet(isPresented: $showingNewConcept) {
+                CaptureSheet(initialContext: concept.contextName) { created in
+                    if concept.canLink(to: created) {
+                        concept.toggleConstituent(created)
+                    }
                 }
             }
         }
