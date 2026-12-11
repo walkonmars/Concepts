@@ -10,6 +10,7 @@ struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(filter: #Predicate<Concept> { $0.archivedAt == nil }, sort: \Concept.createdAt, order: .reverse) private var concepts: [Concept]
     @State private var showingCaptureSheet = false
+    @State private var showingContextsSheet = false
     @State private var searchText = ""
     @State private var selectedConcept: Concept?
 
@@ -69,6 +70,11 @@ struct ContentView: View {
             .textInputAutocapitalization(.never)
             .navigationTitle("Concepts")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Contexts", systemImage: "folder") {
+                        showingContextsSheet = true
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("New Concept", systemImage: "plus") {
                         showingCaptureSheet = true
@@ -77,6 +83,9 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showingCaptureSheet) {
                 CaptureSheet()
+            }
+            .sheet(isPresented: $showingContextsSheet) {
+                ContextsSheet()
             }
         } detail: {
             if let concept = selectedConcept {

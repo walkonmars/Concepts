@@ -17,6 +17,17 @@ extension ConceptContext {
         }
         return result
     }
+    
+    // Why `candidate` can't be this context's parent, or nil if it can.
+    func parentProblem(with candidate: ConceptContext) -> String? {
+        if candidate == self {
+            return "A context can't sit inside itself."
+        }
+        if candidate.selfAndAncestors.contains(self) {
+            return "\(candidate.name) already sits inside \(name)."
+        }
+        return nil
+    }
 }
 
 extension Concept {
