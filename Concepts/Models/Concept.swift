@@ -10,11 +10,11 @@ import SwiftData
 
 @Model
 final class Concept {
-    #Unique<Concept>([\.term, \.context])
+ 
 
     var id: UUID = UUID()
     var term: String = ""
-    var context: String = "General"
+
     var createdAt: Date = Date()
     var modifiedAt: Date = Date()
     var archivedAt: Date? = nil
@@ -44,10 +44,10 @@ final class Concept {
     // The context object this concept belongs to. Replaces the text field later.
     var conceptContext: ConceptContext? = nil
 
-    init(term: String, context: String = "General") {
+    init(term: String, conceptContext: ConceptContext? = nil) {
         self.id = UUID()
         self.term = term
-        self.context = context
+        self.conceptContext = conceptContext
         self.createdAt = .now
         self.modifiedAt = .now
         self.archivedAt = nil

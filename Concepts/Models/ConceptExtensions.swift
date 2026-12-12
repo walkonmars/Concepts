@@ -69,16 +69,15 @@ extension Concept {
     
     // The context name to show. Reads the new model, and falls back to the
     // old text field only if a concept somehow isn't linked yet.
+    // The context name to show.
     var contextName: String {
-        conceptContext?.name ?? context
+        conceptContext?.name ?? "General"
     }
-    
+
     // Puts this concept in the named context, creating the context if needed.
-    // Also keeps the old text field matching, until we remove it.
     @MainActor func moveToContext(named rawName: String, in modelContext: ModelContext) {
         let target = ConceptContext.findOrCreate(named: rawName, in: modelContext)
         conceptContext = target
-        context = target.name
         modifiedAt = .now
     }
 }

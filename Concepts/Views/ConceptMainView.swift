@@ -314,8 +314,8 @@ extension SectionCard where Trailing == EmptyView {
     )
     let context = container.mainContext
 
-    let token = Concept(term: "Token", context: "Programming")
-    let model = Concept(term: "Model", context: "SwiftData")
+    let token = Concept(term: "Token")
+    let model = Concept(term: "Model")
     context.insert(token)
     context.insert(model)
     token.addDefinition("The smallest meaningful unit of code a compiler reads.",

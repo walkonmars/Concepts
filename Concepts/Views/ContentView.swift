@@ -118,8 +118,8 @@ struct ContentView: View {
     let config = ModelConfiguration(isStoredInMemoryOnly: true)
     let container = try! ModelContainer(for: Concept.self, Definition.self, Example.self, ConceptExample.self, configurations: config)
     let context = container.mainContext
-    context.insert(Concept(term: "Token", context: "Programming"))
-    context.insert(Concept(term: "Statement", context: "Programming"))
+    context.insert(Concept(term: "Token" ))
+    context.insert(Concept(term: "Statement"))
     return ContentView()
         .modelContainer(container)
 }

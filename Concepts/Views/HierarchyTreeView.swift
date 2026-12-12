@@ -145,10 +145,10 @@ private func sampleSwiftTypes() -> (container: ModelContainer, valueType: Concep
         configurations: config
     )
     let context = container.mainContext
-    let valueType = Concept(term: "value type", context: "Swift")
-    let enumeration = Concept(term: "enumeration", context: "Swift")
-    let structure = Concept(term: "structure", context: "Swift")
-    let tuple = Concept(term: "tuple", context: "Swift")
+    let valueType = Concept(term: "value type")
+    let enumeration = Concept(term: "enumeration")
+    let structure = Concept(term: "structure")
+    let tuple = Concept(term: "tuple")
     for item in [valueType, enumeration, structure, tuple] { context.insert(item) }
     enumeration.genus = valueType
     structure.genus = valueType

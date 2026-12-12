@@ -19,14 +19,15 @@ struct ConceptsTests {
     }
 
     @Test func normalization() {
-        let concept = Concept(term: "  String   Literal ", context: "  Programming ")
+        let programming = ConceptContext(name: "  Programming ")
+        let concept = Concept(term: "  String   Literal ", conceptContext: programming)
         #expect(concept.normalizedTerm == "string literal")
         #expect(concept.normalizedContext == "programming")
     }
 
     @Test func contextDefaultsToGeneral() {
         let concept = Concept(term: "Token")
-        #expect(concept.context == "General")
+        #expect(concept.contextName == "General")
     }
 
     @Test func cleanContextCapitalizesEachWord() {
@@ -38,7 +39,7 @@ struct ConceptsTests {
 
     @Test func newDefinitionBecomesTheOnlyStableOne() throws {
         let context = try makeContext()
-        let concept = Concept(term: "Token", context: "Programming")
+        let concept = Concept(term: "Token")
         context.insert(concept)
 
         let first = concept.addDefinition("First wording", makeStable: true, in: context)
@@ -52,7 +53,7 @@ struct ConceptsTests {
 
     @Test func switchingStableKeepsExactlyOne() throws {
         let context = try makeContext()
-        let concept = Concept(term: "Statement", context: "Programming")
+        let concept = Concept(term: "Statement")
         context.insert(concept)
 
         let first = concept.addDefinition("A", makeStable: true, in: context)
@@ -65,7 +66,7 @@ struct ConceptsTests {
 
     @Test func definitionTextComesFromDefinition() throws {
         let context = try makeContext()
-        let concept = Concept(term: "Literal", context: "Programming")
+        let concept = Concept(term: "Literal")
         context.insert(concept)
 
         #expect(concept.stableDefinition == nil)
@@ -73,16 +74,6 @@ struct ConceptsTests {
         #expect(concept.stableDefinition?.text == "A value written directly in code")
     }
 
-    @Test func sameTermAndContextIsStoredOnlyOnce() throws {
-        let context = try makeContext()
-        context.insert(Concept(term: "Token", context: "Programming"))
-        context.insert(Concept(term: "Token", context: "Programming"))
-        context.insert(Concept(term: "Token", context: "Physics"))
-        try context.save()
-
-        let count = try context.fetchCount(FetchDescriptor<Concept>())
-        #expect(count == 2)
-    }
     
     // MARK: - Context & Hierarchy
 

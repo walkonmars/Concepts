@@ -174,7 +174,7 @@ struct AddExampleSheet: View {
         for: Concept.self, Definition.self, Example.self, ConceptExample.self,
         configurations: config
     )
-    let concept = Concept(term: "VStack", context: "SwiftUI")
+    let concept = Concept(term: "VStack")
     container.mainContext.insert(concept)
 
     return AddExampleSheet(concept: concept)
