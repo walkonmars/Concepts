@@ -11,10 +11,16 @@ The purpose of Concepts is to improve the acquisition of conceptual knowledge.
 - Capture a new concept with a term and a context
 - Optionally write a definition while capturing; it is saved as the concept's stable definition, or as an earlier one if you turn off "Use as stable definition"
 - Move through the capture fields with Return, which jumps from Term to Context to Definition
-- Choose any context; it is free text, capitalized on save (for example, Physics, Biology, Swift), and defaults to General when left blank
+- Choose any context; it is capitalized on save (for example, Physics, Biology, Swift) and defaults to General when left blank
+- Organize contexts into a hierarchy (for example, Swift inside Programming) with loop protection
 - Get suggestions from contexts you have already used, and a warning before saving a duplicate term in the same context
 - Search the concept library by term, context, or stable definition
-- Open a concept's main view to read its stable definition and see its examples
+- Open a concept's main view to read its stable definition, inspect its hierarchy, and see its examples
+- Classify concepts into genus–species hierarchies with a mini tree showing a concept's genus, siblings, and own kinds; tap any other node to open that concept
+- Record whole–constituent relationships ("Composed of") as tappable chips underneath the tree, with loop protection
+- Open the full **Ladder** screen (`</>`) to view the chain from the top of a concept's ladder down to itself and insert concepts between rungs with confirmation
+- Create a new concept directly from any hierarchy picker ("New Concept…") with the context prefilled
+- Enforce hierarchy rules: links stay within the same context or an ancestor context, and self-links or loops are blocked with an explanation
 - Keep several definitions per concept, with exactly one marked stable
 - Add a definition as stable or as an earlier one, switch which definition is stable, and swipe to delete earlier definitions
 - Add examples in three kinds: code, text, and image
@@ -27,13 +33,18 @@ The purpose of Concepts is to improve the acquisition of conceptual knowledge.
 - View a concept in one column on narrow screens, or in two panes on wide screens (iPhone Duo, iPhone in landscape, iPad)
 - Edit a concept's term and context
 - Archive a concept by swiping
-- Persist data locally with SwiftData
+- Persist data locally with SwiftData and sync across devices via private iCloud (CloudKit)
 
 ## Screens
 
-- **Library (`ContentView`):** searchable list of concepts; tapping a concept opens its main view.
-- **Capture (`CaptureSheet`):** creates a concept with a term, a context, and an optional definition.
-- **Main view (`ConceptMainView`):** term and context, the stable definition in a card that opens the Definitions Overview, the concept's examples as cards with a New button, a Conceptual Hierarchy card (a placeholder for now), and an Edit button. On wide screens, Definition and Conceptual Hierarchy share the left pane in equal halves, and Examples fill the right pane. On narrow screens, the sections stack in one scrolling column.
+- **Library (`ContentView`):** searchable list of concepts, with a folder button for managing contexts and a `+` button for capturing a new concept. Tapping a concept opens its main view.
+- **Capture (`CaptureSheet`):** creates a concept with a term, a context (optionally prefilled when launched from a picker), and an optional definition.
+- **Contexts (`ContextSheet`):** lists all contexts and lets you set which parent context each sits inside, blocking loops.
+- **Main view (`ConceptMainView`):** term and context, the stable definition in a card that opens the Definitions Overview, the **Hierarchy** card (mini tree, Set/Change genus button, `</>` button for the full Ladder, and Composed of chips), the concept's examples as cards with a New button, and an Edit button. On wide screens, Definition and Hierarchy share the left pane in equal halves, and Examples fill the right pane. On narrow screens, the sections stack in one scrolling column.
+- **Hierarchy tree (`HierarchyTreeView`):** renders a concept's genus on top, the highlighted concept among its siblings, and its own species below.
+- **Genus picker (`GenusPickerSheet`):** searchable picker for a concept's genus, filtered to the same or ancestor contexts, greying out loops with a reason, with "Remove genus" and "New Concept…".
+- **Constituents picker (`ConstituentsPickerSheet`):** searchable multi-select picker for "Composed of" links, with loop protection and "New Concept…".
+- **Ladder (`LadderView`):** full genus chain from the top of a concept's ladder down to itself, with `+` buttons between rungs to splice in an existing or newly created concept after confirmation.
 - **New Example (`AddExampleSheet`):** a title, a kind picker (Code, Text, Image), the content for that kind, and an optional note.
 - **Example card (`ExampleCardView`):** shows one example according to its kind, with its note underneath.
 - **Definitions Overview (`DefinitionsOverviewView`):** the stable definition at the top, earlier definitions below (newest first) with a Make Stable button, a New button, and swipe-to-delete on earlier definitions.
@@ -41,14 +52,13 @@ The purpose of Concepts is to improve the acquisition of conceptual knowledge.
 
 ## Data model
 
-- **Concept** holds only `id`, `term`, `context`, `createdAt`, `modifiedAt`, and `archivedAt`. The combination of term and context is unique.
+- **Concept** holds `id`, `term`, `createdAt`, `modifiedAt`, `archivedAt`, its `conceptContext`, hierarchy links (`genus`/`species` and `constituents`/`wholes`), `definitions`, and `conceptExamples`. Duplicate term-and-context prevention is enforced in the UI so the schema remains CloudKit-compatible.
+- **ConceptContext** holds `id`, `name`, `createdAt`, nested context links (`parent`/`children`), and its `concepts`. There is no fixed list of contexts; users create and nest whatever contexts fit their knowledge.
 - **Definition** holds all definition text: `id`, `text`, `isStable`, `createdAt`, `modifiedAt`, and its concept. The app keeps exactly one stable definition per concept, and the main view shows that one.
-- **Example** belongs to concepts, not to definitions. It holds `id`, `title`, `kindRaw`, `bodyText` (code, or Markdown for text), `language`, `note`, `imageData` (stored outside the database file), `createdAt`, and `modifiedAt`.
-- An example has one of three kinds: code, text, or image. The kind is stored as plain text (`kindRaw`) so it can be queried and filtered, and so it stays safe for future sync.
+- **Example** belongs to concepts, not to definitions. It holds `id`, `title`, `kindRaw`, `bodyText` (code, or Markdown for text), `language`, `note`, `imageData` (stored externally so large images stay fast and sync as CloudKit assets), `createdAt`, and `modifiedAt`.
+- An example has one of three kinds: code, text, or image. The kind is stored as plain text (`kindRaw`) so it can be queried, filtered, and synced cleanly.
 - **ConceptExample** links concepts and examples, so one example can belong to several concepts and one concept can have several examples. It also keeps each example's `order` within its concept.
-- There is no fixed list of contexts. Users choose any context that fits their own knowledge.
-- Development stages, genus, differentia, and notes were removed from Concept to keep the foundation simple. Genus and differentia may return later, likely on Definition.
-- The store is local only (`cloudKitDatabase: .none`), because CloudKit sync does not support unique constraints.
+- The app store uses private CloudKit sync (`cloudKitDatabase: .private("iCloud.marshallwalker.Concepts")`); unit tests use an in-memory local store (`cloudKitDatabase: .none`).
 
 ## Version 1.0 essentials
 
@@ -58,7 +68,7 @@ The first version is complete when a user can independently create, define, rela
 - **Definition:** identify the nature of a concept's units, and record its examples and references
 - **Integration:** classify concepts into genus–species relationships, relate them, visualize the conceptual hierarchy, and identify epistemological dependencies
 
-Definitions are governed by five principles: genus and differentia, reference, scope, fundamentality, and unit-economy (one economical sentence). Structured genus and differentia fields are a possible future addition.
+Definitions are governed by five principles: genus and differentia, reference, scope, fundamentality, and unit-economy (one economical sentence). Structured differentia fields are a possible future addition.
 
 The planned layout is a single column on iPhone. On iPhone Duo, closed is that same compact layout. Open, the searchable library sits beside the selected concept and its hierarchy, and the selection is kept when you fold or unfold.
 
@@ -68,9 +78,9 @@ Later additions include definition assessment, concept comparison, contradiction
 
 - Swift 5
 - SwiftUI
-- SwiftData (local store)
-- Swift Testing for unit tests
-- CloudKit entitlements are included for iCloud sync; sync is not enabled in the app yet
+- SwiftData with private CloudKit iCloud sync
+- Swift Testing (12 unit tests covering normalization, definitions, nested contexts, genus/constituent loop guards, and ladder insertion)
+- CloudKit entitlements and remote-notification background mode configured for private iCloud sync
 
 The `Concepts` source folder is file-system synchronized with Xcode and organized into `App and Configuration`, `Models`, `Views`, and `Tests`.
 
@@ -81,7 +91,7 @@ The `Concepts` source folder is file-system synchronized with Xcode and organize
 3. Select the **Concepts** scheme and an iOS 27 simulator or a connected device.
 4. Press **Command-B** to build, **Command-R** to run, and **Command-U** to run the tests.
 
-Data is stored on the device. Create a concept, quit and relaunch, and it should still be there.
+Data is stored locally on the device and syncs automatically to your private iCloud database when signed into an Apple Account.
 
 ## Continuous integration
 
@@ -89,28 +99,29 @@ The Xcode Cloud **Default** workflow builds the **Concepts** scheme for iOS and 
 
 ## Recent changes
 
-- Add optional definition field to capture sheet
-- Add image examples with photos picker
-- Add two-pane ConceptMainView with example cards
-- Add ExampleCardView with system-themed code block
-- Restructure Example into code, text, and image kinds
+- Enable private CloudKit iCloud sync and retire `#Unique` and the legacy `context` string
+- Add unit tests for context, genus, constituent, and ladder rules
+- Add "New Concept…" creation in hierarchy pickers and rung-insert confirmation
+- Add full Ladder screen (`LadderView`) with rung insertion between concepts
+- Add Composed of row and constituents picker with loop guard
+- Add Contexts sheet (`ContextSheet`) to set context parents with loop guard
+- Add Hierarchy tree card (`HierarchyTreeView`) and genus picker (`GenusPickerSheet`)
+- Add `ConceptContext` model and hierarchy links on `Concept`
 
 ## Status
 
-Concepts is building its interactive prototype, working toward version 1.0. The model now centers on Concept, Definition, and Example. The main view, the Definitions Overview, and examples in three kinds work with real data, and the main view adapts to wide and narrow screens.
+Concepts is building its interactive prototype, working toward version 1.0. The model centers on `Concept`, `ConceptContext`, `Definition`, and `Example`. Definitions, three kinds of examples, nested contexts, genus–species trees, Composed of links, the full Ladder screen, unit tests, and private CloudKit iCloud sync are all working with real data.
 
 Still to build in the prototype:
 
-- Define and build the conceptual hierarchy (genus–species classification, where a concept's genus is another concept), then replace the Conceptual Hierarchy placeholder with a view for navigating wider and narrower abstractions
 - Add basic editing for image examples, such as rotate and crop
 - Add a way to attach an existing example to another concept
 - Slim the Edit screen now that the Definitions Overview handles definitions and the main view handles examples
-- Epistemological dependencies and conceptual relationships
+- Epistemological dependencies and additional conceptual relationships
 - A library-beside-concept layout for iPhone Duo when unfolded
-- iCloud sync, then verified sync across devices
 - Permanent delete, alongside archive
+- Multi-device sync verification across physical hardware
 
-This project follows Apple's [Develop in Swift](https://developer.apple.com/tutorials/develop-in-swift) guidance.
 
 ## License
 
