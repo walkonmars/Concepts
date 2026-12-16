@@ -111,6 +111,8 @@ struct LadderView: View {
                 .stroke(isCurrent ? Color.accentColor : Color.secondary.opacity(0.4),
                         lineWidth: isCurrent ? 2 : 1)
         )
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
 
         if isCurrent {
             box
