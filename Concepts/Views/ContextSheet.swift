@@ -91,10 +91,12 @@ private struct ContextParentPicker: View {
                 if candidate == context.parent {
                     Image(systemName: "checkmark")
                         .foregroundStyle(.tint)
+                        .accessibilityHidden(true) // NEW
                 }
             }
         }
         .foregroundStyle(problem == nil ? .primary : .secondary)
         .disabled(problem != nil)
+        .accessibilityAddTraits(candidate == context.parent ? .isSelected : []) // NEW
     }
 }

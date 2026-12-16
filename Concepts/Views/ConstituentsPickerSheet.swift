@@ -86,10 +86,12 @@ struct ConstituentsPickerSheet: View {
                 if isSelected {
                     Image(systemName: "checkmark")
                         .foregroundStyle(.tint)
+                        .accessibilityHidden(true)
                 }
             }
         }
         .foregroundStyle(problem == nil ? .primary : .secondary)
         .disabled(problem != nil)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

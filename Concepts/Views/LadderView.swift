@@ -136,6 +136,8 @@ struct LadderView: View {
                 Image(systemName: "plus.circle.fill")
                     .font(.title3)
                     .foregroundStyle(.tint)
+                    .frame(minWidth: 44, minHeight: 44) // NEW
+                    .contentShape(Rectangle())          // NEW
             }
             .accessibilityLabel("Insert between \(upper.term) and \(lower.term)")
 

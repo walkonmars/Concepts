@@ -96,10 +96,12 @@ struct GenusPickerSheet: View {
                 if candidate == concept.genus {
                     Image(systemName: "checkmark")
                         .foregroundStyle(.tint)
+                        .accessibilityHidden(true) // NEW
                 }
             }
         }
         .foregroundStyle(problem == nil ? .primary : .secondary)
         .disabled(problem != nil)
+        .accessibilityAddTraits(candidate == concept.genus ? .isSelected : []) // NEW
     }
 }
