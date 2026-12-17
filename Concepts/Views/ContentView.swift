@@ -2,6 +2,7 @@
 //  ContentView.swift
 //  Concepts
 //
+//
 
 import SwiftUI
 import SwiftData
@@ -56,6 +57,12 @@ struct ContentView: View {
                                 .tint(.blue)
                             }
                         }
+                        .swipeActions(edge: .trailing) {
+                            Button("Archive", systemImage: "archivebox") {
+                                archive(concept)
+                            }
+                            .tint(.orange)
+                        }
                         .contextMenu {
                             if let stable = concept.stableDefinition {
                                 Button("Copy Definition", systemImage: "doc.on.doc") {
@@ -65,7 +72,6 @@ struct ContentView: View {
                         }
                     }
                 }
-                .onDelete(perform: archiveConcepts)
             }
             .searchable(text: $searchText, prompt: "Search terms, context, or definitions")
             .textInputAutocapitalization(.never)
@@ -76,7 +82,7 @@ struct ContentView: View {
                         showingContextsSheet = true
                     }
                 }
-                ToolbarItem(placement: .topBarLeading) {                  
+                ToolbarItem(placement: .topBarLeading) {
                     Button("Archived", systemImage: "archivebox") {
                         showingArchivedSheet = true
                     }
@@ -112,13 +118,10 @@ struct ContentView: View {
         }
     }
 
-    private func archiveConcepts(offsets: IndexSet) {
+    private func archive(_ concept: Concept) {                                    
         withAnimation {
-            for index in offsets {
-                let concept = filteredConcepts[index]
-                if selectedConcept == concept { selectedConcept = nil }
-                concept.archivedAt = .now
-            }
+            if selectedConcept == concept { selectedConcept = nil }
+            concept.archivedAt = .now
         }
     }
 }
