@@ -13,6 +13,7 @@ struct ConceptMainView: View {
     @State private var showingNewExample = false
     @State private var showingGenusPicker = false
     @State private var showingConstituentsPicker = false
+    @State private var editingExample: Example?
 
     // This concept's examples, in the order they were added.
     private var links: [ConceptExample] {
@@ -38,6 +39,9 @@ struct ConceptMainView: View {
         }
         .sheet(isPresented: $showingNewExample) {
             AddExampleSheet(concept: concept)
+        }
+        .sheet(item: $editingExample) { example in
+            AddExampleSheet(concept: concept, example: example)
         }
         .sheet(isPresented: $showingGenusPicker) {
             GenusPickerSheet(concept: concept)
@@ -229,6 +233,10 @@ struct ConceptMainView: View {
                             }
                         }
                         .contextMenu {
+                            Button("Edit", systemImage: "pencil") {               // NEW
+                                editingExample = example                          // NEW
+                            }                                                     // NEW
+
                             Button("Remove from \(concept.term)", systemImage: "link.badge.minus",
                                    role: .destructive) {
                                 unlink(link)

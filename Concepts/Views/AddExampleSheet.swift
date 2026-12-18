@@ -2,6 +2,7 @@
 //  AddExampleSheet.swift
 //  Concepts
 //
+//
 
 import SwiftUI
 import SwiftData
@@ -12,6 +13,7 @@ struct AddExampleSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     let concept: Concept
+    let example: Example?
 
     @State private var title: String = ""
     @State private var kind: ExampleKind = .code
@@ -23,6 +25,18 @@ struct AddExampleSheet: View {
     @State private var pickedItem: PhotosPickerItem?
     @State private var imageData: Data?
     @State private var isLoadingImage = false
+
+    // Pass an example to edit it. Leave it out to create a new one.
+    init(concept: Concept, example: Example? = nil) {
+        self.concept = concept
+        self.example = example
+        _title = State(initialValue: example?.title ?? "")
+        _kind = State(initialValue: example?.kind ?? .code)
+        _bodyText = State(initialValue: example?.bodyText ?? "")
+        _language = State(initialValue: example?.language ?? "Swift")
+        _note = State(initialValue: example?.note ?? "")
+        _imageData = State(initialValue: example?.imageData)
+    }
 
     var body: some View {
         NavigationStack {
@@ -86,7 +100,7 @@ struct AddExampleSheet: View {
                         .lineLimit(2...5)
                 }
             }
-            .navigationTitle("New Example")
+            .navigationTitle(example == nil ? "New Example" : "Edit Example")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -145,19 +159,32 @@ struct AddExampleSheet: View {
 
     private func save() {
         let cleanLanguage = trimmed(language)
-        let example = Example(
-            title: trimmed(title),
-            kind: kind,
-            bodyText: kind == .image ? "" : bodyText,
-            language: cleanLanguage.isEmpty ? "Swift" : cleanLanguage,
-            note: trimmed(note),
-            imageData: kind == .image ? imageData : nil
-        )
-        modelContext.insert(example)
 
-        let nextOrder = (concept.conceptExamples?.map(\.order).max() ?? -1) + 1
-        let link = ConceptExample(concept: concept, example: example, order: nextOrder)
-        modelContext.insert(link)
+        if let example {
+            // Editing: write the changes back to the same example.
+            example.title = trimmed(title)
+            example.kind = kind
+            example.bodyText = kind == .image ? "" : bodyText
+            example.language = cleanLanguage.isEmpty ? "Swift" : cleanLanguage
+            example.note = trimmed(note)
+            example.imageData = kind == .image ? imageData : nil
+            example.modifiedAt = .now
+        } else {
+            // Creating: make a new example and link it to this concept.
+            let example = Example(
+                title: trimmed(title),
+                kind: kind,
+                bodyText: kind == .image ? "" : bodyText,
+                language: cleanLanguage.isEmpty ? "Swift" : cleanLanguage,
+                note: trimmed(note),
+                imageData: kind == .image ? imageData : nil
+            )
+            modelContext.insert(example)
+
+            let nextOrder = (concept.conceptExamples?.map(\.order).max() ?? -1) + 1
+            let link = ConceptExample(concept: concept, example: example, order: nextOrder)
+            modelContext.insert(link)
+        }
 
         do {
             try modelContext.save()
