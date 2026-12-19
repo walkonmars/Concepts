@@ -19,8 +19,8 @@ extension Concept {
 
     // Adds a new definition. If makeStable is true, it becomes the stable one.
     @discardableResult
-    func addDefinition(_ text: String, makeStable: Bool, in context: ModelContext) -> Definition {
-        let definition = Definition(text: text, concept: self)
+    func addDefinition(_ text: String, makeStable: Bool, justification: String = "", in context: ModelContext) -> Definition { 
+        let definition = Definition(text: text, concept: self, justification: justification)
         context.insert(definition)
         if makeStable {
             setStable(definition)

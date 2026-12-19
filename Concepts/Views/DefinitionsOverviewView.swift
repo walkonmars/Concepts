@@ -13,7 +13,7 @@ struct DefinitionsOverviewView: View {
     let concept: Concept
 
     @State private var showingNewDefinition = false
-    @State private var newText = ""
+    @State private var revisingDefinition: Definition?
 
     private var earlier: [Definition] {
         concept.definitionsByRecent.filter { !$0.isStable }
@@ -28,11 +28,15 @@ struct DefinitionsOverviewView: View {
                             .font(.subheadline.bold())
                             .foregroundStyle(.blue)
                         Text(stable.text)
+                        justificationText(for: stable)
                         Text("Edited \(stable.modifiedAt.formatted(date: .abbreviated, time: .omitted))")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                     .contextMenu {
+                        Button("Revise", systemImage: "pencil") {
+                            revisingDefinition = stable
+                        }
                         Button("Copy Definition", systemImage: "doc.on.doc") {
                             UIPasteboard.general.string = stable.text
                         }
@@ -51,6 +55,7 @@ struct DefinitionsOverviewView: View {
                 ForEach(earlier) { definition in
                     VStack(alignment: .leading, spacing: 6) {
                         Text(definition.text)
+                        justificationText(for: definition)
                         HStack {
                             Text(definition.createdAt.formatted(date: .abbreviated, time: .omitted))
                                 .font(.caption)
@@ -70,6 +75,9 @@ struct DefinitionsOverviewView: View {
                         .tint(.blue)
                     }
                     .contextMenu {
+                        Button("Revise", systemImage: "pencil") {
+                            revisingDefinition = definition
+                        }
                         Button("Copy Definition", systemImage: "doc.on.doc") {
                             UIPasteboard.general.string = definition.text
                         }
@@ -82,26 +90,28 @@ struct DefinitionsOverviewView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("New", systemImage: "plus") {
-                    newText = ""
                     showingNewDefinition = true
                 }
             }
         }
-        .alert("New Definition", isPresented: $showingNewDefinition) {
-            TextField("Definition", text: $newText, axis: .vertical)
-            Button("Save as Stable") { save(makeStable: true) }
-            Button("Save as Earlier") { save(makeStable: false) }
-            Button("Cancel", role: .cancel) { }
+        .sheet(isPresented: $showingNewDefinition) {
+            DefinitionEditorSheet(concept: concept)
+        }
+        .sheet(item: $revisingDefinition) { definition in
+            DefinitionEditorSheet(concept: concept, revising: definition)
         }
     }
 
-    private func save(makeStable: Bool) {
-        let trimmed = newText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        withAnimation {
-          _ = concept.addDefinition(trimmed, makeStable: makeStable, in: modelContext)
+    // Shows the reason for a definition, if one was written.
+    @ViewBuilder
+    private func justificationText(for definition: Definition) -> some View {
+        if !definition.justification.isEmpty {
+            Text("Why: \(definition.justification)")
+                .font(.callout)
+                .italic()
+                .foregroundStyle(.secondary)
         }
-    }
+    }                                                                   
 
     private func deleteEarlier(at offsets: IndexSet) {
         let toDelete = offsets.map { earlier[$0] }
@@ -112,5 +122,3 @@ struct DefinitionsOverviewView: View {
         }
     }
 }
-
-
