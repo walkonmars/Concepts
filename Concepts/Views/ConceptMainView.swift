@@ -233,9 +233,9 @@ struct ConceptMainView: View {
                             }
                         }
                         .contextMenu {
-                            Button("Edit", systemImage: "pencil") {               // NEW
-                                editingExample = example                          // NEW
-                            }                                                     // NEW
+                            Button("Edit", systemImage: "pencil") {
+                                editingExample = example
+                            }                                                     
 
                             Button("Remove from \(concept.term)", systemImage: "link.badge.minus",
                                    role: .destructive) {
