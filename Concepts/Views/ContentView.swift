@@ -16,19 +16,27 @@ struct ContentView: View {
     @State private var searchText = ""
     @State private var selectedConcept: Concept?
     @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
+    @AppStorage("conceptSort") private var sort: ConceptSort = .newest
+    @State private var contextFilter: String? = nil
+
+    // Contexts used by active concepts, alphabetized, for the filter menu.
+    private var contextNames: [String] {
+        Set(concepts.map(\.contextName)).sorted()
+    }
 
     var filteredConcepts: [Concept] {
         let filtered = concepts.filter { concept in
-            searchText.isEmpty ||
+            (contextFilter == nil || concept.contextName == contextFilter) &&
+            (searchText.isEmpty ||
             concept.term.localizedCaseInsensitiveContains(searchText) ||
             concept.contextName.localizedCaseInsensitiveContains(searchText) ||
-            (concept.stableDefinition?.text.localizedCaseInsensitiveContains(searchText) ?? false)
+            (concept.stableDefinition?.text.localizedCaseInsensitiveContains(searchText) ?? false))
         }
 
         if !searchText.isEmpty {
             return filtered.sorted { $0.term.count < $1.term.count }
         }
-        return filtered
+        return filtered.sorted(by: sort.areInOrder)
     }
 
     var body: some View {
@@ -89,6 +97,29 @@ struct ContentView: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Picker("Sort By", selection: $sort) {
+                            ForEach(ConceptSort.allCases) { option in
+                                Text(option.title).tag(option)
+                            }
+                        }
+                        .pickerStyle(.inline)
+
+                        Picker("Context", selection: $contextFilter) {
+                            Text("All Contexts").tag(String?.none)
+                            ForEach(contextNames, id: \.self) { name in
+                                Text(name).tag(Optional(name))
+                            }
+                        }
+                        .pickerStyle(.inline)
+                    } label: {
+                        Label("Sort and Filter",
+                              systemImage: contextFilter == nil
+                                ? "line.3.horizontal.decrease.circle"
+                                : "line.3.horizontal.decrease.circle.fill")
+                    }
+                }                                                                           
+                ToolbarItem(placement: .topBarTrailing) {
                     Button("New Concept", systemImage: "plus") {
                         showingCaptureSheet = true
                     }
@@ -98,7 +129,7 @@ struct ContentView: View {
                 CaptureSheet { newConcept in
                     selectedConcept = newConcept
                     columnVisibility = .detailOnly
-                }                                       
+                }
             }
             .sheet(isPresented: $showingContextsSheet) {
                 ContextsSheet()
