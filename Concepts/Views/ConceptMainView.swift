@@ -14,6 +14,8 @@ struct ConceptMainView: View {
     @State private var showingGenusPicker = false
     @State private var showingConstituentsPicker = false
     @State private var editingExample: Example?
+    @State private var showingNewDefinition = false
+    @State private var revisingDefinition: Definition?
 
     // This concept's examples, in the order they were added.
     private var links: [ConceptExample] {
@@ -48,6 +50,12 @@ struct ConceptMainView: View {
         }
         .sheet(isPresented: $showingConstituentsPicker) {
             ConstituentsPickerSheet(concept: concept)
+        }
+        .sheet(isPresented: $showingNewDefinition) {
+            DefinitionEditorSheet(concept: concept)
+        }
+        .sheet(item: $revisingDefinition) { definition in
+            DefinitionEditorSheet(concept: concept, revising: definition)
         }
     }
 
@@ -103,7 +111,7 @@ struct ConceptMainView: View {
         }
     }
 
-    // Tap to open the Definitions Overview.
+    // Tap to open the Definitions Overview. Long-press to revise or copy.
     private var definitionCard: some View {
         NavigationLink {
             DefinitionsOverviewView(concept: concept)
@@ -125,8 +133,17 @@ struct ConceptMainView: View {
         .buttonStyle(.plain)
         .contextMenu {
             if let stable = concept.stableDefinition {
+                
                 Button("Copy Definition", systemImage: "doc.on.doc") {
                     UIPasteboard.general.string = stable.text
+                }
+                Button("Revise", systemImage: "pencil") {
+                    revisingDefinition = stable
+                }
+               
+            } else {
+                Button("Add Definition", systemImage: "plus") {
+                    showingNewDefinition = true
                 }
             }
         }
@@ -235,7 +252,7 @@ struct ConceptMainView: View {
                         .contextMenu {
                             Button("Edit", systemImage: "pencil") {
                                 editingExample = example
-                            }                                                     
+                            }
 
                             Button("Remove from \(concept.term)", systemImage: "link.badge.minus",
                                    role: .destructive) {
