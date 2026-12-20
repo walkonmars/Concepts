@@ -15,6 +15,7 @@ struct ContentView: View {
     @State private var showingArchivedSheet = false
     @State private var searchText = ""
     @State private var selectedConcept: Concept?
+    @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
 
     var filteredConcepts: [Concept] {
         let filtered = concepts.filter { concept in
@@ -31,7 +32,7 @@ struct ContentView: View {
     }
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             List(selection: $selectedConcept) {
                 ForEach(filteredConcepts) { concept in
                     NavigationLink(value: concept) {
@@ -94,7 +95,10 @@ struct ContentView: View {
                 }
             }
             .sheet(isPresented: $showingCaptureSheet) {
-                CaptureSheet()
+                CaptureSheet { newConcept in
+                    selectedConcept = newConcept
+                    columnVisibility = .detailOnly
+                }                                       
             }
             .sheet(isPresented: $showingContextsSheet) {
                 ContextsSheet()
@@ -118,7 +122,7 @@ struct ContentView: View {
         }
     }
 
-    private func archive(_ concept: Concept) {                                    
+    private func archive(_ concept: Concept) {
         withAnimation {
             if selectedConcept == concept { selectedConcept = nil }
             concept.archivedAt = .now
