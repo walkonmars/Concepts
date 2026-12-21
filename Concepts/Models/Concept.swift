@@ -10,7 +10,6 @@ import SwiftData
 
 @Model
 final class Concept {
- 
 
     var id: UUID = UUID()
     var term: String = ""
@@ -43,6 +42,9 @@ final class Concept {
     
     // The context object this concept belongs to. Replaces the text field later.
     var conceptContext: ConceptContext? = nil
+
+    // Cross-cutting labels. A concept can have many; Tag owns the relationship.
+    var tags: [Tag]? = []
 
     init(term: String, conceptContext: ConceptContext? = nil) {
         self.id = UUID()

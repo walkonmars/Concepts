@@ -16,10 +16,16 @@ struct ConceptMainView: View {
     @State private var editingExample: Example?
     @State private var showingNewDefinition = false
     @State private var revisingDefinition: Definition?
+    @State private var showingTagPicker = false
 
     // This concept's examples, in the order they were added.
     private var links: [ConceptExample] {
         (concept.conceptExamples ?? []).sorted { $0.order < $1.order }
+    }
+
+    // This concept's tags, alphabetized.
+    private var sortedTags: [Tag] {
+        (concept.tags ?? []).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
     var body: some View {
@@ -57,6 +63,9 @@ struct ConceptMainView: View {
         .sheet(item: $revisingDefinition) { definition in
             DefinitionEditorSheet(concept: concept, revising: definition)
         }
+        .sheet(isPresented: $showingTagPicker) {
+            TagPickerSheet(concept: concept)
+        }
     }
 
     // MARK: - Layouts
@@ -66,6 +75,7 @@ struct ConceptMainView: View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 16) {
                 header
+                tagsRow
                 definitionCard
                     .frame(maxHeight: .infinity)
                 hierarchyCard
@@ -89,6 +99,7 @@ struct ConceptMainView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 header
+                tagsRow
                 definitionCard
                     .frame(minHeight: 140)
                 examplesSection
@@ -133,18 +144,47 @@ struct ConceptMainView: View {
         .buttonStyle(.plain)
         .contextMenu {
             if let stable = concept.stableDefinition {
-                
                 Button("Copy Definition", systemImage: "doc.on.doc") {
                     UIPasteboard.general.string = stable.text
                 }
                 Button("Revise", systemImage: "pencil") {
                     revisingDefinition = stable
                 }
-               
             } else {
                 Button("Add Definition", systemImage: "plus") {
                     showingNewDefinition = true
                 }
+            }
+        }
+    }
+
+    // Tag capsules in a sideways-scrolling row. Long-press one to remove it.
+    private var tagsRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(sortedTags) { tag in
+                    Label(tag.name, systemImage: "tag")
+                        .font(.subheadline)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Color.accentColor.opacity(0.15), in: Capsule())
+                        .contentShape(.contextMenuPreview, Capsule())
+                        .contextMenu {
+                            Button("Remove Tag", systemImage: "tag.slash", role: .destructive) {
+                                remove(tag)
+                            }
+                        }
+                }
+
+                Button {
+                    showingTagPicker = true
+                } label: {
+                    Label(sortedTags.isEmpty ? "Add Tag" : "Edit", systemImage: "plus")
+                        .font(.subheadline)
+                }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .controlSize(.small)
             }
         }
     }
@@ -273,6 +313,13 @@ struct ConceptMainView: View {
             .compactMap { $0.concept }
             .filter { $0 !== concept }
             .map(\.term)
+    }
+
+    // Takes the tag off this concept. The tag itself stays for other concepts.
+    private func remove(_ tag: Tag) {
+        withAnimation {
+            concept.tags?.removeAll { $0 === tag }
+        }
     }
 
     // Removes the example from this concept. The example itself is only

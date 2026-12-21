@@ -9,7 +9,7 @@ import SwiftData
 @main
 struct ConceptsApp: App {
     let container: ModelContainer = {
-        let schema = Schema([Concept.self, Definition.self, Example.self, ConceptExample.self, ConceptContext.self])
+        let schema = Schema([Concept.self, Definition.self, Example.self, ConceptExample.self, ConceptContext.self, Tag.self])
         let config = ModelConfiguration(
             schema: schema,
             cloudKitDatabase: .private("iCloud.marshallwalker.Concepts")
