@@ -18,25 +18,50 @@ struct ContentView: View {
     @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
     @AppStorage("conceptSort") private var sort: ConceptSort = .newest
     @State private var contextFilter: String? = nil
+    @State private var tagFilter: String? = nil
 
     // Contexts used by active concepts, alphabetized, for the filter menu.
     private var contextNames: [String] {
         Set(concepts.map(\.contextName)).sorted()
     }
 
+    // Tags used by active concepts, alphabetized, for the filter menu.
+    private var tagNames: [String] {
+        Set(concepts.flatMap { ($0.tags ?? []).map(\.name) }).sorted()
+    }
+
+    // True when either filter is narrowing the list.
+    private var isFiltering: Bool {
+        contextFilter != nil || tagFilter != nil
+    }
+
     var filteredConcepts: [Concept] {
-        let filtered = concepts.filter { concept in
-            (contextFilter == nil || concept.contextName == contextFilter) &&
-            (searchText.isEmpty ||
-            concept.term.localizedCaseInsensitiveContains(searchText) ||
-            concept.contextName.localizedCaseInsensitiveContains(searchText) ||
-            (concept.stableDefinition?.text.localizedCaseInsensitiveContains(searchText) ?? false))
-        }
+        let filtered = concepts.filter { matchesFilters($0) && matchesSearch($0) }
 
         if !searchText.isEmpty {
             return filtered.sorted { $0.term.count < $1.term.count }
         }
         return filtered.sorted(by: sort.areInOrder)
+    }
+
+    // True when the concept passes the context and tag filters.
+    private func matchesFilters(_ concept: Concept) -> Bool {
+        let tags = concept.tags ?? []
+        let contextOK = contextFilter == nil || concept.contextName == contextFilter
+        let tagOK = tagFilter == nil || tags.contains { $0.name == tagFilter }
+        return contextOK && tagOK
+    }
+
+    // True when the search is empty or the text appears in the term,
+    // context, stable definition, or any tag name.
+    private func matchesSearch(_ concept: Concept) -> Bool {
+        guard !searchText.isEmpty else { return true }
+        let definition = concept.stableDefinition?.text ?? ""
+        let tags = concept.tags ?? []
+        return concept.term.localizedCaseInsensitiveContains(searchText)
+            || concept.contextName.localizedCaseInsensitiveContains(searchText)
+            || definition.localizedCaseInsensitiveContains(searchText)
+            || tags.contains { $0.name.localizedCaseInsensitiveContains(searchText) }
     }
 
     var body: some View {
@@ -82,7 +107,7 @@ struct ContentView: View {
                     }
                 }
             }
-            .searchable(text: $searchText, prompt: "Search terms, context, or definitions")
+            .searchable(text: $searchText, prompt: "Search terms, context, definitions, or tags")
             .textInputAutocapitalization(.never)
             .navigationTitle("Concepts")
             .toolbar {
@@ -112,13 +137,23 @@ struct ContentView: View {
                             }
                         }
                         .pickerStyle(.inline)
+
+                        if !tagNames.isEmpty {
+                            Picker("Tag", selection: $tagFilter) {
+                                Text("All Tags").tag(String?.none)
+                                ForEach(tagNames, id: \.self) { name in
+                                    Text(name).tag(Optional(name))
+                                }
+                            }
+                            .pickerStyle(.inline)
+                        }
                     } label: {
                         Label("Sort and Filter",
-                              systemImage: contextFilter == nil
-                                ? "line.3.horizontal.decrease.circle"
-                                : "line.3.horizontal.decrease.circle.fill")
+                              systemImage: isFiltering
+                                ? "line.3.horizontal.decrease.circle.fill"
+                                : "line.3.horizontal.decrease.circle")
                     }
-                }                                                                           
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("New Concept", systemImage: "plus") {
                         showingCaptureSheet = true
