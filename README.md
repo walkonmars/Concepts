@@ -2,7 +2,7 @@
 
 Concepts is a personal knowledge management tool designed to help individuals form, define, and integrate their concepts into a non-contradictory structure of knowledge.
 
-Concepts rests on three essential elements. The first is valid definitions, meaning definitions that adhere to Aristotle's principles of definition. The second is examples of the units that fall under a concept, which ground each definition in concrete instances. The third is conceptual structures, which show how concepts and their units are integrated and differentiated.
+Concepts rests on three essential elements. The first is valid definitions. The second is examples of the units that fall under a concept, which ground each definition in concrete instances. The third is conceptual structures, which show how concepts and their units are integrated and differentiated.
 
 The purpose of Concepts is to improve the acquisition of conceptual knowledge.
 
