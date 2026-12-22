@@ -2,17 +2,43 @@
 //  SectionHeader.swift
 //  Concepts
 //
-//  Created by Marshall Walker on 12/22/26.
-//
 
 import SwiftUI
 
-struct SectionHeader: View {
+// The title above a section's cards, with an optional control on the right.
+struct SectionHeader<Trailing: View>: View {
+    let title: String
+    @ViewBuilder let trailing: Trailing
+
+    init(_ title: String, @ViewBuilder trailing: () -> Trailing) {
+        self.title = title
+        self.trailing = trailing()
+    }
+
     var body: some View {
-        Text(/*@START_MENU_TOKEN@*/"Hello, World!"/*@END_MENU_TOKEN@*/)
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(.title3.bold())
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            trailing
+        }
+    }
+}
+
+extension SectionHeader where Trailing == EmptyView {
+    init(_ title: String) {
+        self.title = title
+        self.trailing = EmptyView()
     }
 }
 
 #Preview {
-    SectionHeader()
+    VStack(alignment: .leading, spacing: 24) {
+        SectionHeader("Definition")
+        SectionHeader("Hierarchy") {
+            Image(systemName: "chevron.left.forwardslash.chevron.right")
+        }
+    }
+    .padding()
 }

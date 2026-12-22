@@ -269,8 +269,7 @@ struct ConceptMainView: View {
 
     private var examplesSection: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Examples")
-                .font(.title2.bold())
+            SectionHeader("Examples")
 
             ForEach(links) { link in
                 if let example = link.example {
