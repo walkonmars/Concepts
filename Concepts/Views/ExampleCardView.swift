@@ -6,18 +6,24 @@
 import SwiftUI
 import SwiftData
 
-// One example shown as a card, styled like the Definition and Hierarchy cards:
-// title and kind icon in the header, then content by kind, then an optional note.
+// One example shown as a card, styled like the Definition and Hierarchy cards.
+// Unlike those, its title stays inside, since the section holds many cards:
+// title and kind icon on top, then content by kind, then an optional note.
 struct ExampleCardView: View {
     let example: Example
 
     var body: some View {
-        SectionCard(title: example.title) {
-            Image(systemName: kindSymbol)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .accessibilityLabel(kindName)
-        } content: {
+        SectionCard {
+            HStack(alignment: .firstTextBaseline) {
+                Text(example.title)
+                    .font(.headline)
+                Spacer()
+                Image(systemName: kindSymbol)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel(kindName)
+            }
+
             switch example.kind {
             case .code:
                 CodeBlockView(code: example.bodyText)

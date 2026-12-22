@@ -79,12 +79,12 @@ struct ConceptMainView: View {
     // With no examples, the left pane takes the whole width.
     private var wideLayout: some View {
         HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 24) {
                 header
                 tagsRow
-                definitionCard
+                definitionSection
                     .frame(maxHeight: .infinity)
-                hierarchyCard
+                hierarchySection
                     .frame(maxHeight: .infinity)
             }
             .padding()
@@ -108,12 +108,12 @@ struct ConceptMainView: View {
             VStack(alignment: .leading, spacing: 24) {
                 header
                 tagsRow
-                definitionCard
+                definitionSection
                     .frame(minHeight: 140)
                 if !links.isEmpty {
                     examplesSection
                 }
-                hierarchyCard
+                hierarchySection
                     .frame(minHeight: 120)
             }
             .padding()
@@ -132,37 +132,44 @@ struct ConceptMainView: View {
         }
     }
 
-    // Tap to open the Definitions Overview. Long-press to revise or copy.
-    private var definitionCard: some View {
-        NavigationLink {
-            DefinitionsOverviewView(concept: concept)
-        } label: {
-            SectionCard(title: "Definition") {
-                if let stable = concept.stableDefinition {
-                    Text(stable.text)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    Text("No stable definition yet")
-                        .foregroundStyle(.secondary)
+    // Header with See All above the card. Tap the card to open the
+    // Definitions Overview. Long-press it to revise or copy.
+    private var definitionSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeader("Definition") {
+                NavigationLink("See All") {
+                    DefinitionsOverviewView(concept: concept)
                 }
-                Spacer(minLength: 0)
-                Text("See all definitions")
-                    .font(.footnote)
-                    .foregroundStyle(.tint)
+                .font(.subheadline)
             }
-        }
-        .buttonStyle(.plain)
-        .contextMenu {
-            if let stable = concept.stableDefinition {
-                Button("Copy Definition", systemImage: "doc.on.doc") {
-                    UIPasteboard.general.string = stable.text
+
+            NavigationLink {
+                DefinitionsOverviewView(concept: concept)
+            } label: {
+                SectionCard {
+                    if let stable = concept.stableDefinition {
+                        Text(stable.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Text("No stable definition yet")
+                            .foregroundStyle(.secondary)
+                    }
                 }
-                Button("Revise", systemImage: "pencil") {
-                    revisingDefinition = stable
-                }
-            } else {
-                Button("Add Definition", systemImage: "plus") {
-                    showingNewDefinition = true
+            }
+            .buttonStyle(.plain)
+            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16))
+            .contextMenu {
+                if let stable = concept.stableDefinition {
+                    Button("Copy Definition", systemImage: "doc.on.doc") {
+                        UIPasteboard.general.string = stable.text
+                    }
+                    Button("Revise", systemImage: "pencil") {
+                        revisingDefinition = stable
+                    }
+                } else {
+                    Button("Add Definition", systemImage: "plus") {
+                        showingNewDefinition = true
+                    }
                 }
             }
         }
@@ -199,27 +206,32 @@ struct ConceptMainView: View {
         }
     }
 
-    private var hierarchyCard: some View {
-        SectionCard(title: "Hierarchy") {
-            NavigationLink {
-                LadderView(concept: concept)
-            } label: {
-                Image(systemName: "chevron.left.forwardslash.chevron.right")
-                    .font(.subheadline)
+    // Header with the full-ladder button above the card.
+    private var hierarchySection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeader("Hierarchy") {
+                NavigationLink {
+                    LadderView(concept: concept)
+                } label: {
+                    Image(systemName: "chevron.left.forwardslash.chevron.right")
+                        .font(.subheadline)
+                }
+                .accessibilityLabel("Open full ladder")
             }
-            .accessibilityLabel("Open full ladder")
-        } content: {
-            HierarchyTreeView(concept: concept)
-            Button(concept.genus == nil ? "Set genus" : "Change genus") {
-                showingGenusPicker = true
+
+            SectionCard {
+                HierarchyTreeView(concept: concept)
+                Button(concept.genus == nil ? "Set genus" : "Change genus") {
+                    showingGenusPicker = true
+                }
+                .font(.subheadline)
+                .frame(maxWidth: .infinity)
+
+                Divider()
+                    .padding(.vertical, 4)
+
+                composedOfRow
             }
-            .font(.subheadline)
-            .frame(maxWidth: .infinity)
-
-            Divider()
-                .padding(.vertical, 4)
-
-            composedOfRow
         }
     }
     
@@ -330,44 +342,22 @@ struct ConceptMainView: View {
     }
 }
 
-// A rounded card with a title and an optional trailing header control.
-struct SectionCard<Trailing: View, Content: View>: View {
-    let title: String
-    @ViewBuilder let trailing: Trailing
+// A plain rounded card. The section's title sits above it in a SectionHeader.
+struct SectionCard<Content: View>: View {
     @ViewBuilder let content: Content
 
-    init(
-        title: String,
-        @ViewBuilder trailing: () -> Trailing,
-        @ViewBuilder content: () -> Content
-    ) {
-        self.title = title
-        self.trailing = trailing()
+    init(@ViewBuilder content: () -> Content) {
         self.content = content()
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(title)
-                    .font(.headline)
-                Spacer()
-                trailing
-            }
             content
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color(.secondarySystemBackground),
                     in: RoundedRectangle(cornerRadius: 16))
-    }
-}
-
-extension SectionCard where Trailing == EmptyView {
-    init(title: String, @ViewBuilder content: () -> Content) {
-        self.title = title
-        self.trailing = EmptyView()
-        self.content = content()
     }
 }
 
