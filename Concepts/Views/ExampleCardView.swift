@@ -6,16 +6,18 @@
 import SwiftUI
 import SwiftData
 
-// One example shown as a card: title, then content by kind, then an optional note.
+// One example shown as a card, styled like the Definition and Hierarchy cards:
+// title and kind icon in the header, then content by kind, then an optional note.
 struct ExampleCardView: View {
     let example: Example
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(example.title)
-                .font(.headline)
-                .foregroundStyle(.tint)
-
+        SectionCard(title: example.title) {
+            Image(systemName: kindSymbol)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel(kindName)
+        } content: {
             switch example.kind {
             case .code:
                 CodeBlockView(code: example.bodyText)
@@ -38,6 +40,24 @@ struct ExampleCardView: View {
             }
         }
     }
+
+    // The SF Symbol for this example's kind.
+    private var kindSymbol: String {
+        switch example.kind {
+        case .code: "chevron.left.forwardslash.chevron.right"
+        case .text: "text.alignleft"
+        case .image: "photo"
+        }
+    }
+
+    // The spoken name of this example's kind, for VoiceOver.
+    private var kindName: String {
+        switch example.kind {
+        case .code: "Code"
+        case .text: "Text"
+        case .image: "Image"
+        }
+    }
 }
 
 // The code block. Uses system colors, so it adapts to light and dark mode.
@@ -52,8 +72,8 @@ struct CodeBlockView: View {
                 .padding(14)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemBackground),
-                    in: RoundedRectangle(cornerRadius: 14))
+        .background(Color(.tertiarySystemBackground),
+                    in: RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -158,5 +178,3 @@ enum SwiftHighlighter {
         .padding()
         .modelContainer(container)
 }
-
-

@@ -268,7 +268,7 @@ struct ConceptMainView: View {
     }
 
     private var examplesSection: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: 16) {
             Text("Examples")
                 .font(.title2.bold())
 
@@ -284,6 +284,7 @@ struct ConceptMainView: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
+                    .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16))
                     .contextMenu {
                         Button("Edit", systemImage: "pencil") {
                             editingExample = example
