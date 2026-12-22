@@ -40,6 +40,11 @@ struct ConceptMainView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                Button("Add Example", systemImage: "plus") {
+                    showingNewExample = true
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink("Edit") {
                     ConceptDetailView(concept: concept)
                 }
@@ -71,6 +76,7 @@ struct ConceptMainView: View {
     // MARK: - Layouts
 
     // Two panes: Definition and Hierarchy share the left; Examples fill the right.
+    // With no examples, the left pane takes the whole width.
     private var wideLayout: some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 16) {
@@ -84,13 +90,15 @@ struct ConceptMainView: View {
             .padding()
             .frame(maxWidth: .infinity)
 
-            Divider()
+            if !links.isEmpty {
+                Divider()
 
-            ScrollView {
-                examplesSection
-                    .padding()
+                ScrollView {
+                    examplesSection
+                        .padding()
+                }
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity)
         }
     }
 
@@ -102,7 +110,9 @@ struct ConceptMainView: View {
                 tagsRow
                 definitionCard
                     .frame(minHeight: 140)
-                examplesSection
+                if !links.isEmpty {
+                    examplesSection
+                }
                 hierarchyCard
                     .frame(minHeight: 120)
             }
@@ -259,45 +269,29 @@ struct ConceptMainView: View {
 
     private var examplesSection: some View {
         VStack(alignment: .leading, spacing: 24) {
-            HStack {
-                Text("Examples")
-                    .font(.title2.bold())
-                Spacer()
-                Button {
-                    showingNewExample = true
-                } label: {
-                    Label("New", systemImage: "plus")
-                }
-            }
+            Text("Examples")
+                .font(.title2.bold())
 
-            if links.isEmpty {
-                ContentUnavailableView(
-                    "No Examples Yet",
-                    systemImage: "chevron.left.forwardslash.chevron.right",
-                    description: Text("Add code, text, or an image that shows this concept in use.")
-                )
-            } else {
-                ForEach(links) { link in
-                    if let example = link.example {
-                        VStack(alignment: .leading, spacing: 6) {
-                            ExampleCardView(example: example)
+            ForEach(links) { link in
+                if let example = link.example {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ExampleCardView(example: example)
 
-                            let others = otherConcepts(for: example)
-                            if !others.isEmpty {
-                                Text("Also in: " + others.joined(separator: " · "))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
+                        let others = otherConcepts(for: example)
+                        if !others.isEmpty {
+                            Text("Also in: " + others.joined(separator: " · "))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
                         }
-                        .contextMenu {
-                            Button("Edit", systemImage: "pencil") {
-                                editingExample = example
-                            }
+                    }
+                    .contextMenu {
+                        Button("Edit", systemImage: "pencil") {
+                            editingExample = example
+                        }
 
-                            Button("Remove from \(concept.term)", systemImage: "link.badge.minus",
-                                   role: .destructive) {
-                                unlink(link)
-                            }
+                        Button("Remove from \(concept.term)", systemImage: "link.badge.minus",
+                               role: .destructive) {
+                            unlink(link)
                         }
                     }
                 }
@@ -336,7 +330,6 @@ struct ConceptMainView: View {
     }
 }
 
-// A rounded card with a title, filling whatever space it's given.
 // A rounded card with a title and an optional trailing header control.
 struct SectionCard<Trailing: View, Content: View>: View {
     let title: String
