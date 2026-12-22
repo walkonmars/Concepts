@@ -36,7 +36,7 @@ extension SectionHeader where Trailing == EmptyView {
 #Preview {
     VStack(alignment: .leading, spacing: 24) {
         SectionHeader("Definition")
-        SectionHeader("Hierarchy") {
+        SectionHeader("Structure") {
             Image(systemName: "chevron.left.forwardslash.chevron.right")
         }
     }

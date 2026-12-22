@@ -75,7 +75,7 @@ struct ConceptMainView: View {
 
     // MARK: - Layouts
 
-    // Two panes: Definition and Hierarchy share the left; Examples fill the right.
+    // Two panes: Definition and Structure share the left; Examples fill the right.
     // With no examples, the left pane takes the whole width.
     private var wideLayout: some View {
         HStack(spacing: 0) {
@@ -84,7 +84,7 @@ struct ConceptMainView: View {
                 tagsRow
                 definitionSection
                     .frame(maxHeight: .infinity)
-                hierarchySection
+                structureSection
                     .frame(maxHeight: .infinity)
             }
             .padding()
@@ -113,7 +113,7 @@ struct ConceptMainView: View {
                 if !links.isEmpty {
                     examplesSection
                 }
-                hierarchySection
+                structureSection
                     .frame(minHeight: 120)
             }
             .padding()
@@ -206,10 +206,11 @@ struct ConceptMainView: View {
         }
     }
 
-    // Header with the full-ladder button above the card.
-    private var hierarchySection: some View {
+    // Header with the full-ladder button above the card. The card holds the
+    // genus hierarchy and what the concept is composed of.
+    private var structureSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionHeader("Hierarchy") {
+            SectionHeader("Structure") {
                 NavigationLink {
                     LadderView(concept: concept)
                 } label: {

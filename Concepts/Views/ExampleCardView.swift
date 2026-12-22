@@ -6,7 +6,7 @@
 import SwiftUI
 import SwiftData
 
-// One example shown as a card, styled like the Definition and Hierarchy cards.
+// One example shown as a card, styled like the Definition and Structure cards.
 // Unlike those, its title stays inside, since the section holds many cards:
 // title and kind icon on top, then content by kind, then an optional note.
 struct ExampleCardView: View {
