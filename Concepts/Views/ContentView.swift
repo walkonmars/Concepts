@@ -9,6 +9,9 @@ import SwiftData
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    // Lets the New Concept sheet grow out of the + button.
+    @Namespace private var newConceptTransition
     @Query(filter: #Predicate<Concept> { $0.archivedAt == nil }, sort: \Concept.createdAt, order: .reverse) private var concepts: [Concept]
     @State private var showingCaptureSheet = false
     @State private var showingContextsSheet = false
@@ -154,16 +157,12 @@ struct ContentView: View {
                                 : "line.3.horizontal.decrease.circle")
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("New Concept", systemImage: "plus") {
-                        showingCaptureSheet = true
-                    }
-                }
             }
-            .sheet(isPresented: $showingCaptureSheet) {
-                CaptureSheet { newConcept in
-                    selectedConcept = newConcept
-                    columnVisibility = .detailOnly
+            // On iPhone the list is its own screen, so it gets the + too.
+            // On iPad the + lives in the detail column instead.
+            .toolbar {
+                if horizontalSizeClass == .compact {
+                    newConceptToolbar
                 }
             }
             .sheet(isPresented: $showingContextsSheet) {
@@ -176,16 +175,45 @@ struct ContentView: View {
             if let concept = selectedConcept {
                 NavigationStack {
                     ConceptMainView(concept: concept)
+                        .toolbar { newConceptToolbar }
                 }
                 .id(concept.id)
             } else {
-                ContentUnavailableView(
-                    "Select a Concept",
-                    systemImage: "lightbulb",
-                    description: Text("Choose a concept from the list to see its definition and examples.")
-                )
+                // Wrapped in a NavigationStack so it has a toolbar for the +.
+                NavigationStack {
+                    ContentUnavailableView(
+                        "Select a Concept",
+                        systemImage: "lightbulb",
+                        description: Text("Choose a concept from the list, or tap + to start a new one.")
+                    )
+                    .toolbar { newConceptToolbar }
+                }
             }
         }
+        // Attached to the whole split view so it opens from either column,
+        // even when the sidebar is hidden.
+        .sheet(isPresented: $showingCaptureSheet) {
+            CaptureSheet { newConcept in
+                selectedConcept = newConcept
+                columnVisibility = .detailOnly
+            }
+            .navigationTransition(.zoom(sourceID: "newConcept", in: newConceptTransition))
+        }
+    }
+
+    // The app's primary action, like Reminders and Journal: a tinted glass +
+    // in the bottom toolbar, so the system lines it up with the other toolbar
+    // buttons. The New Concept sheet zooms out of it.
+    @ToolbarContentBuilder
+    private var newConceptToolbar: some ToolbarContent {
+        ToolbarSpacer(.flexible, placement: .bottomBar)
+        ToolbarItem(placement: .bottomBar) {
+            Button("New Concept", systemImage: "plus") {
+                showingCaptureSheet = true
+            }
+            .buttonStyle(.glassProminent)
+        }
+        .matchedTransitionSource(id: "newConcept", in: newConceptTransition)
     }
 
     private func archive(_ concept: Concept) {

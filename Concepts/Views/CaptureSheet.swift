@@ -117,11 +117,12 @@ struct CaptureSheet: View {
             .navigationTitle("New Concept")
             .onAppear { focusedField = .term }
             .toolbar {
+                // The system draws these as an X and a tinted checkmark.
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button(role: .close) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { saveConcept() }
+                    Button(role: .confirm) { saveConcept() }
                         .disabled(cleanedTerm.isEmpty || isDuplicate)
                 }
             }
