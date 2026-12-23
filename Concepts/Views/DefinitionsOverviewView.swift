@@ -15,8 +15,14 @@ struct DefinitionsOverviewView: View {
     @State private var showingNewDefinition = false
     @State private var revisingDefinition: Definition?
 
-    private var earlier: [Definition] {
-        concept.definitionsByRecent.filter { !$0.isStable }
+    // Every version in the order it was written, oldest first.
+    private var versions: [Definition] {
+        (concept.definitions ?? []).sorted { $0.createdAt < $1.createdAt }
+    }
+
+    // The history list shows the newest version at the top.
+    private var history: [Definition] {
+        versions.reversed()
     }
 
     var body: some View {
@@ -24,12 +30,12 @@ struct DefinitionsOverviewView: View {
             Section("Stable") {
                 if let stable = concept.stableDefinition {
                     VStack(alignment: .leading, spacing: 6) {
-                        Label("Stable", systemImage: "star.fill")
+                        Label("Stable · \(versionLabel(for: stable))", systemImage: "star.fill")
                             .font(.subheadline.bold())
                             .foregroundStyle(.blue)
                         Text(stable.text)
                         justificationText(for: stable)
-                        Text("Edited \(stable.modifiedAt.formatted(date: .abbreviated, time: .omitted))")
+                        Text("Written \(stable.createdAt.formatted(date: .abbreviated, time: .omitted))")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -47,25 +53,39 @@ struct DefinitionsOverviewView: View {
                 }
             }
 
-            Section("Earlier") {
-                if earlier.isEmpty {
-                    Text("No earlier definitions")
+            Section {
+                if history.isEmpty {
+                    Text("No versions yet")
                         .foregroundStyle(.secondary)
                 }
-                ForEach(earlier) { definition in
+                ForEach(history) { definition in
                     VStack(alignment: .leading, spacing: 6) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(versionLabel(for: definition))
+                                .font(.subheadline.bold())
+                            if definition.isStable {
+                                Image(systemName: "star.fill")
+                                    .font(.caption)
+                                    .foregroundStyle(.blue)
+                                    .accessibilityLabel("Stable")
+                            }
+                            Spacer()
+                            Text(definition.createdAt.formatted(date: .abbreviated, time: .shortened))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                         Text(definition.text)
                         justificationText(for: definition)
                         HStack {
-                            Text(definition.createdAt.formatted(date: .abbreviated, time: .omitted))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                            originText(for: definition)
                             Spacer()
-                            Button("Make Stable") {
-                                withAnimation { concept.setStable(definition) }
+                            if !definition.isStable {
+                                Button("Make Stable") {
+                                    withAnimation { concept.setStable(definition) }
+                                }
+                                .buttonStyle(.bordered)
+                                .font(.caption)
                             }
-                            .buttonStyle(.bordered)
-                            .font(.caption)
                         }
                     }
                     .swipeActions(edge: .leading) {
@@ -82,8 +102,15 @@ struct DefinitionsOverviewView: View {
                             UIPasteboard.general.string = definition.text
                         }
                     }
+                    .deleteDisabled(definition.isStable)
                 }
-                .onDelete(perform: deleteEarlier)
+                .onDelete(perform: deleteVersions)
+            } header: {
+                Text("Version History")
+            } footer: {
+                if !history.isEmpty {
+                    Text("Every version of this definition, newest first. The stable version can't be deleted.")
+                }
             }
         }
         .navigationTitle("Definitions")
@@ -102,6 +129,26 @@ struct DefinitionsOverviewView: View {
         }
     }
 
+    // "v1" for the first definition written, "v2" for the next, and so on.
+    private func versionLabel(for definition: Definition) -> String {
+        guard let index = versions.firstIndex(where: { $0 === definition }) else { return "v?" }
+        return "v\(index + 1)"
+    }
+
+    // Says where a version came from: revised from an earlier one, or written fresh.
+    @ViewBuilder
+    private func originText(for definition: Definition) -> some View {
+        Group {
+            if let source = definition.revisedFrom {
+                Text("Revised from \(versionLabel(for: source))")
+            } else {
+                Text("Written fresh")
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+    }
+
     // Shows the reason for a definition, if one was written.
     @ViewBuilder
     private func justificationText(for definition: Definition) -> some View {
@@ -111,10 +158,10 @@ struct DefinitionsOverviewView: View {
                 .italic()
                 .foregroundStyle(.secondary)
         }
-    }                                                                   
+    }
 
-    private func deleteEarlier(at offsets: IndexSet) {
-        let toDelete = offsets.map { earlier[$0] }
+    private func deleteVersions(at offsets: IndexSet) {
+        let toDelete = offsets.map { history[$0] }.filter { !$0.isStable }
         withAnimation {
             for definition in toDelete {
                 modelContext.delete(definition)
