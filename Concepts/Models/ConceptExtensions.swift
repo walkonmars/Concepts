@@ -18,9 +18,11 @@ extension Concept {
     }
 
     // Adds a new definition. If makeStable is true, it becomes the stable one.
+    // Pass revisedFrom when this definition is a revision of an earlier one.
     @discardableResult
-    func addDefinition(_ text: String, makeStable: Bool, justification: String = "", in context: ModelContext) -> Definition { 
-        let definition = Definition(text: text, concept: self, justification: justification)
+    func addDefinition(_ text: String, makeStable: Bool, justification: String = "",
+                       revisedFrom: Definition? = nil, in context: ModelContext) -> Definition {
+        let definition = Definition(text: text, concept: self, justification: justification,revisedFrom: revisedFrom)
         context.insert(definition)
         if makeStable {
             setStable(definition)

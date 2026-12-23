@@ -87,7 +87,8 @@ struct DefinitionEditorSheet: View {
 
     private func save() {
         concept.addDefinition(cleanedText, makeStable: makeStable,
-                              justification: cleanedJustification, in: modelContext)
+                              justification: cleanedJustification,
+                              revisedFrom: revising, in: modelContext)
         do {
             try modelContext.save()
             dismiss()
