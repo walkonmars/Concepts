@@ -28,12 +28,15 @@ struct ArchivedConceptsSheet: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
-                    .swipeActions {
+                    // Swipe right to restore (the positive action).
+                    .swipeActions(edge: .leading) {
                         Button("Restore", systemImage: "arrow.uturn.backward") {
                             restore(concept)
                         }
                         .tint(.green)
-
+                    }
+                    // Swipe left to delete (the negative action). Still asks first.
+                    .swipeActions(edge: .trailing) {
                         Button("Delete", systemImage: "trash") {
                             pendingDelete = concept
                         }
