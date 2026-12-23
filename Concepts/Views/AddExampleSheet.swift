@@ -103,10 +103,10 @@ struct AddExampleSheet: View {
             .navigationTitle(example == nil ? "New Example" : "Edit Example")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button(role: .close) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { save() }
+                    Button(role: .confirm) { save() }
                         .disabled(!canSave)
                 }
             }
