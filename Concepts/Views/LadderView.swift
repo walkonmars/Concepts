@@ -10,6 +10,8 @@ import SwiftData
 // with + buttons to insert a concept between any two rungs.
 struct LadderView: View {
     let concept: Concept
+    // Passed along to concept screens opened from here, so they show the +.
+    @Environment(\.newConcept) private var newConcept
 
     @State private var insertionGap: RungGap?
     @State private var showingGenusPicker = false
@@ -57,6 +59,7 @@ struct LadderView: View {
                                 ForEach(ownSpecies) { kind in
                                     NavigationLink {
                                         ConceptMainView(concept: kind)
+                                            .environment(\.newConcept, newConcept)
                                     } label: {
                                         Text(kind.term)
                                             .font(.subheadline)
@@ -119,6 +122,7 @@ struct LadderView: View {
         } else {
             NavigationLink {
                 ConceptMainView(concept: rung)
+                    .environment(\.newConcept, newConcept)
             } label: {
                 box
             }
@@ -139,7 +143,7 @@ struct LadderView: View {
                     .font(.title3)
                     .foregroundStyle(.tint)
                     .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())          
+                    .contentShape(Rectangle())
             }
             .accessibilityLabel("Insert between \(upper.term) and \(lower.term)")
 
@@ -197,7 +201,7 @@ private struct InsertRungSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button(role: .close) { dismiss() }
                 }
             }
             .sheet(isPresented: $showingNewConcept) {

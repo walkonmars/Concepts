@@ -56,7 +56,7 @@ struct GenusPickerSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button(role: .close) { dismiss() }
                 }
             }
             .sheet(isPresented: $showingNewConcept) {
@@ -102,6 +102,6 @@ struct GenusPickerSheet: View {
         }
         .foregroundStyle(problem == nil ? .primary : .secondary)
         .disabled(problem != nil)
-        .accessibilityAddTraits(candidate == concept.genus ? .isSelected : []) 
+        .accessibilityAddTraits(candidate == concept.genus ? .isSelected : [])
     }
 }

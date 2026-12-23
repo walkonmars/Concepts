@@ -35,8 +35,8 @@ struct ContextsSheet: View {
             .navigationTitle("Contexts")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close) { dismiss() }
                 }
             }
         }
@@ -97,6 +97,6 @@ private struct ContextParentPicker: View {
         }
         .foregroundStyle(problem == nil ? .primary : .secondary)
         .disabled(problem != nil)
-        .accessibilityAddTraits(candidate == context.parent ? .isSelected : []) 
+        .accessibilityAddTraits(candidate == context.parent ? .isSelected : [])
     }
 }

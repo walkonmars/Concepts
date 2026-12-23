@@ -8,6 +8,7 @@ import SwiftData
 
 struct ConceptMainView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.newConcept) private var newConcept
     let concept: Concept
 
     @State private var showingNewExample = false
@@ -67,6 +68,16 @@ struct ConceptMainView: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 moreMenu
+            }
+            if let newConcept {
+                ToolbarSpacer(.flexible, placement: .bottomBar)
+                ToolbarItem(placement: .bottomBar) {
+                    Button("New Concept", systemImage: "plus") {
+                        newConcept.start(concept.id.uuidString)
+                    }
+                    .buttonStyle(.glassProminent)
+                }
+                .matchedTransitionSource(id: concept.id.uuidString, in: newConcept.namespace)
             }
         }
         .sheet(isPresented: $showingNewExample) {
@@ -232,6 +243,7 @@ struct ConceptMainView: View {
             SectionHeader("Structure") {
                 NavigationLink {
                     LadderView(concept: concept)
+                        .environment(\.newConcept, newConcept)
                 } label: {
                     Image(systemName: "chevron.left.forwardslash.chevron.right")
                         .font(.subheadline)
@@ -280,6 +292,7 @@ struct ConceptMainView: View {
                         ForEach(activeConstituents) { part in
                             NavigationLink {
                                 ConceptMainView(concept: part)
+                                    .environment(\.newConcept, newConcept)
                             } label: {
                                 Text(part.term)
                                     .font(.subheadline)

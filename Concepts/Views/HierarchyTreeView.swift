@@ -10,6 +10,8 @@ import SwiftData
 // Tapping any other node opens that concept.
 struct HierarchyTreeView: View {
     let concept: Concept
+    // Passed along to concept screens opened from here, so they show the +.
+    @Environment(\.newConcept) private var newConcept
 
     private let lineColor = Color.secondary.opacity(0.5)
 
@@ -106,6 +108,7 @@ struct HierarchyTreeView: View {
         } else {
             NavigationLink {
                 ConceptMainView(concept: item)
+                    .environment(\.newConcept, newConcept)
             } label: {
                 TreeNode(term: item.term, isCurrent: false)
             }

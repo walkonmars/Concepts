@@ -12,6 +12,8 @@ struct ContentView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     // Lets the New Concept sheet grow out of the + button.
     @Namespace private var newConceptTransition
+    // Which + was tapped, so the sheet zooms out of that one.
+    @State private var newConceptSourceID = "newConcept"
     @Query(filter: #Predicate<Concept> { $0.archivedAt == nil }, sort: \Concept.createdAt, order: .reverse) private var concepts: [Concept]
     @State private var showingCaptureSheet = false
     @State private var showingContextsSheet = false
@@ -175,8 +177,10 @@ struct ContentView: View {
             if let concept = selectedConcept {
                 NavigationStack {
                     ConceptMainView(concept: concept)
-                        .toolbar { newConceptToolbar }
                 }
+                // The concept screen reads this to show its own +, and passes
+                // it along to concept screens opened from Structure.
+                .environment(\.newConcept, newConceptAction)
                 .id(concept.id)
             } else {
                 // Wrapped in a NavigationStack so it has a toolbar for the +.
@@ -197,7 +201,7 @@ struct ContentView: View {
                 selectedConcept = newConcept
                 columnVisibility = .detailOnly
             }
-            .navigationTransition(.zoom(sourceID: "newConcept", in: newConceptTransition))
+            .navigationTransition(.zoom(sourceID: newConceptSourceID, in: newConceptTransition))
         }
     }
 
@@ -209,11 +213,19 @@ struct ContentView: View {
         ToolbarSpacer(.flexible, placement: .bottomBar)
         ToolbarItem(placement: .bottomBar) {
             Button("New Concept", systemImage: "plus") {
-                showingCaptureSheet = true
+                newConceptAction.start("newConcept")
             }
             .buttonStyle(.glassProminent)
         }
         .matchedTransitionSource(id: "newConcept", in: newConceptTransition)
+    }
+
+    // Hands concept screens what they need to open the New Concept sheet.
+    private var newConceptAction: NewConceptAction {
+        NewConceptAction(namespace: newConceptTransition) { sourceID in
+            newConceptSourceID = sourceID
+            showingCaptureSheet = true
+        }
     }
 
     private func archive(_ concept: Concept) {
@@ -232,4 +244,15 @@ struct ContentView: View {
     context.insert(Concept(term: "Statement"))
     return ContentView()
         .modelContainer(container)
+}
+
+// Opens the New Concept sheet from any concept screen. `start` takes the
+// id of the + that was tapped, so the sheet can zoom out of it.
+struct NewConceptAction {
+    let namespace: Namespace.ID
+    let start: (String) -> Void
+}
+
+extension EnvironmentValues {
+    @Entry var newConcept: NewConceptAction? = nil
 }
