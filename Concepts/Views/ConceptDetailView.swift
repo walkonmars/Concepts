@@ -11,7 +11,8 @@ struct ConceptDetailView: View {
     @Bindable var concept: Concept
 
     @State private var showingAddExampleSheet = false
-    @State private var newDefinition: String = ""
+    @State private var showingNewDefinition = false
+    @State private var revisingDefinition: Definition?
     @Query private var allConcepts: [Concept]
     @State private var contextDraft: String = ""
     @State private var contextClash: String? = nil
@@ -33,18 +34,18 @@ struct ConceptDetailView: View {
             Section("Definition") {
                 if let stable = concept.stableDefinition {
                     Text(stable.text)
+                    Button("Revise Definition", systemImage: "pencil") {
+                        revisingDefinition = stable
+                    }
                 } else {
                     Text("No stable definition yet")
                         .foregroundStyle(.secondary)
-                }
-
-                TextField("New Definition", text: $newDefinition)
-
-                if !newDefinition.isEmpty {
-                    Button("Save as Stable Definition") {
-                        concept.addDefinition(newDefinition, makeStable: true, in: modelContext)
-                        newDefinition = ""
+                    Button("Add Definition", systemImage: "plus") {
+                        showingNewDefinition = true
                     }
+                }
+                NavigationLink("Version History") {
+                    DefinitionsOverviewView(concept: concept)
                 }
             }
 
@@ -87,21 +88,6 @@ struct ConceptDetailView: View {
                     showingAddExampleSheet = true
                 }
             }
-
-            let older = concept.definitionsByRecent.filter { !$0.isStable }
-            if !older.isEmpty {
-                Section("Earlier Definitions") {
-                    ForEach(older) { definition in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(definition.text)
-                            Text(definition.modifiedAt.formatted())
-                                .font(.caption2)
-                                .foregroundStyle(.tertiary)
-                        }
-                        .padding(.vertical, 4)
-                    }
-                }
-            }
         }
         .onAppear { contextDraft = concept.contextName }
         .onDisappear { applyContext() }
@@ -109,6 +95,12 @@ struct ConceptDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingAddExampleSheet) {
             AddExampleSheet(concept: concept)
+        }
+        .sheet(isPresented: $showingNewDefinition) {
+            DefinitionEditorSheet(concept: concept)
+        }
+        .sheet(item: $revisingDefinition) { definition in
+            DefinitionEditorSheet(concept: concept, revising: definition)
         }
     }
     // Moves the concept to the typed context, unless that would duplicate
