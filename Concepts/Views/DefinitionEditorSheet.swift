@@ -30,9 +30,14 @@ struct DefinitionEditorSheet: View {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    // A revision must actually change the wording.
+    private var cleanedJustification: String {
+        justification.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    // A revision must change the wording and say why.
     private var canSave: Bool {
-        !cleanedText.isEmpty && cleanedText != revising?.text
+        guard !cleanedText.isEmpty, cleanedText != revising?.text else { return false }
+        return revising == nil || !cleanedJustification.isEmpty
     }
 
     var body: some View {
@@ -53,9 +58,13 @@ struct DefinitionEditorSheet: View {
                     TextEditor(text: $justification)
                         .frame(minHeight: 100)
                 } header: {
-                    Text("Why this wording?")
+                    Text(revising == nil ? "Why this wording?" : "Why this change?")
                 } footer: {
-                    Text("Optional. What changed, or what makes this definition better.")
+                    if revising == nil {
+                        Text("Optional. What makes this definition a good one.")
+                    } else {
+                        Text("Required. What changed, and why the new wording is better.")
+                    }
                 }
 
                 Section {
@@ -77,9 +86,8 @@ struct DefinitionEditorSheet: View {
     }
 
     private func save() {
-        let cleanJustification = justification.trimmingCharacters(in: .whitespacesAndNewlines)
         concept.addDefinition(cleanedText, makeStable: makeStable,
-                              justification: cleanJustification, in: modelContext)
+                              justification: cleanedJustification, in: modelContext)
         do {
             try modelContext.save()
             dismiss()
