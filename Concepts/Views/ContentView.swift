@@ -112,7 +112,9 @@ struct ContentView: View {
                     }
                 }
             }
-            .searchable(text: $searchText, prompt: "Search terms, context, definitions, or tags")
+            .searchable(text: $searchText,
+                        placement: .navigationBarDrawer(displayMode: .always),
+                        prompt: "Search terms, context, definitions, or tags")
             .textInputAutocapitalization(.never)
             .navigationTitle("Concepts")
             .toolbar {
