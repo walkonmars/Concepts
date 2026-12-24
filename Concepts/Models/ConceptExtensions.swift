@@ -12,11 +12,6 @@ extension Concept {
         (definitions ?? []).first { $0.isStable }
     }
 
-    // Every definition, newest edit first (for the Definitions Overview).
-    var definitionsByRecent: [Definition] {
-        (definitions ?? []).sorted { $0.modifiedAt > $1.modifiedAt }
-    }
-
     // Adds a new definition. If makeStable is true, it becomes the stable one.
     // Pass revisedFrom when this definition is a revision of an earlier one.
     @discardableResult
