@@ -70,6 +70,13 @@ struct ConceptMainView: View {
                 moreMenu
             }
             if let newConcept {
+                #if os(visionOS)
+                ToolbarItem(placement: .bottomBar) {
+                    Button("New Concept", systemImage: "plus") {
+                        newConcept.start(concept.id.uuidString)
+                    }
+                }
+                #else
                 ToolbarSpacer(.flexible, placement: .bottomBar)
                 ToolbarItem(placement: .bottomBar) {
                     Button("New Concept", systemImage: "plus") {
@@ -78,6 +85,7 @@ struct ConceptMainView: View {
                     .buttonStyle(.glassProminent)
                 }
                 .matchedTransitionSource(id: concept.id.uuidString, in: newConcept.namespace)
+                #endif
             }
         }
         .sheet(isPresented: $showingNewExample) {

@@ -212,6 +212,13 @@ struct ContentView: View {
     // buttons. The New Concept sheet zooms out of it.
     @ToolbarContentBuilder
     private var newConceptToolbar: some ToolbarContent {
+        #if os(visionOS)
+        ToolbarItem(placement: .bottomBar) {
+            Button("New Concept", systemImage: "plus") {
+                newConceptAction.start("newConcept")
+            }
+        }
+        #else
         ToolbarSpacer(.flexible, placement: .bottomBar)
         ToolbarItem(placement: .bottomBar) {
             Button("New Concept", systemImage: "plus") {
@@ -220,6 +227,7 @@ struct ContentView: View {
             .buttonStyle(.glassProminent)
         }
         .matchedTransitionSource(id: "newConcept", in: newConceptTransition)
+        #endif
     }
 
     // Hands concept screens what they need to open the New Concept sheet.
