@@ -105,30 +105,39 @@ struct ConceptMainView: View {
 
     // MARK: - Layouts
 
-    // Two panes: Definition and Structure share the left; Examples fill the right.
-    // With no examples, the left pane takes the whole width.
+    // Two panes, each scrolling on its own. The left holds the header, tags,
+    // and Definition. The right holds Examples, or Structure when there are no
+    // examples. With examples, Structure moves under Definition on the left.
     private var wideLayout: some View {
         HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 24) {
-                header
-                tagsRow
-                definitionSection
-                    .frame(maxHeight: .infinity)
-                structureSection
-                    .frame(maxHeight: .infinity)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    header
+                    tagsRow
+                    definitionSection
+                        .frame(minHeight: 140, alignment: .top)
+                    if !links.isEmpty {
+                        structureSection
+                            .frame(minHeight: 120, alignment: .top)
+                    }
+                }
+                .padding()
             }
-            .padding()
             .frame(maxWidth: .infinity)
 
-            if !links.isEmpty {
-                Divider()
+            Divider()
 
-                ScrollView {
-                    examplesSection
-                        .padding()
+            ScrollView {
+                Group {
+                    if links.isEmpty {
+                        structureSection
+                    } else {
+                        examplesSection
+                    }
                 }
-                .frame(maxWidth: .infinity)
+                .padding()
             }
+            .frame(maxWidth: .infinity)
         }
     }
 
