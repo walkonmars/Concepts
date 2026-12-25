@@ -18,12 +18,18 @@ struct ConceptMainView: View {
     @State private var showingNewDefinition = false
     @State private var revisingDefinition: Definition?
     @State private var showingTagPicker = false
+    @State private var showingReorderExamples = false
 
     // Actions that add to this concept. The floating + is only for new concepts.
     private var moreMenu: some View {
         Menu("More", systemImage: "ellipsis") {
             Button("Add Example…", systemImage: "text.badge.plus") {
                 showingNewExample = true
+            }
+            if links.count > 1 {
+                Button("Reorder Examples…", systemImage: "arrow.up.arrow.down") {
+                    showingReorderExamples = true
+                }
             }
             if let stable = concept.stableDefinition {
                 Button("Revise Definition…", systemImage: "pencil") {
@@ -40,7 +46,7 @@ struct ConceptMainView: View {
         }
     }
 
-    // This concept's examples, in the order they were added.
+    // This concept's examples, in the order chosen for this concept.
     private var links: [ConceptExample] {
         (concept.conceptExamples ?? []).sorted { $0.order < $1.order }
     }
@@ -108,6 +114,9 @@ struct ConceptMainView: View {
         }
         .sheet(isPresented: $showingTagPicker) {
             TagPickerSheet(concept: concept)
+        }
+        .sheet(isPresented: $showingReorderExamples) {
+            ReorderExamplesSheet(concept: concept)
         }
     }
 
