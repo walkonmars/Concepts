@@ -19,6 +19,7 @@ struct ConceptMainView: View {
     @State private var revisingDefinition: Definition?
     @State private var showingTagPicker = false
     @State private var showingReorderExamples = false
+    @State private var addingToConcepts: Example?
 
     // Actions that add to this concept. The floating + is only for new concepts.
     private var moreMenu: some View {
@@ -117,6 +118,9 @@ struct ConceptMainView: View {
         }
         .sheet(isPresented: $showingReorderExamples) {
             ReorderExamplesSheet(concept: concept)
+        }
+        .sheet(item: $addingToConcepts) { example in
+            AddToConceptsSheet(example: example, currentConcept: concept)
         }
     }
 
@@ -358,6 +362,10 @@ struct ConceptMainView: View {
                     .contextMenu {
                         Button("Edit", systemImage: "pencil") {
                             editingExample = example
+                        }
+
+                        Button("Add to Concepts…", systemImage: "link.badge.plus") {
+                            addingToConcepts = example
                         }
 
                         Button("Remove from \(concept.term)", systemImage: "link.badge.minus",
