@@ -127,8 +127,8 @@ struct ConceptMainView: View {
     // MARK: - Layouts
 
     // Two panes, each scrolling on its own. The left holds the header, tags,
-    // and Definition. The right holds Examples, or Structure when there are no
-    // examples. With examples, Structure moves under Definition on the left.
+    // Definition, and Propositions. The right holds Examples, or Structure when
+    // there are no examples. With examples, Structure moves under Definition on the left.
     private var wideLayout: some View {
         HStack(spacing: 0) {
             ScrollView {
@@ -141,6 +141,7 @@ struct ConceptMainView: View {
                         structureSection
                             .frame(minHeight: 120, alignment: .top)
                     }
+                    PropositionsSection(conceptID: concept.id)
                 }
                 .padding()
             }
@@ -173,6 +174,7 @@ struct ConceptMainView: View {
                 if !links.isEmpty {
                     examplesSection
                 }
+                PropositionsSection(conceptID: concept.id)
                 structureSection
                     .frame(minHeight: 120)
             }
