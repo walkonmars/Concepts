@@ -6,7 +6,7 @@
 import SwiftUI
 import SwiftData
 
-// Pick existing tags for a concept, or type to create a new one.
+// Pick existing tags for a concept, type to create a new one, or swipe to delete one everywhere.
 struct TagPickerSheet: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
@@ -15,6 +15,8 @@ struct TagPickerSheet: View {
     let concept: Concept
 
     @State private var typedName = ""
+    @State private var tagToDelete: Tag?
+    @State private var showingDeleteConfirmation = false
 
     // The typed text, cleaned the same way a saved tag would be.
     private var cleanedName: String {
@@ -70,6 +72,12 @@ struct TagPickerSheet: View {
                             .contentShape(Rectangle())
                         }
                         .foregroundStyle(.primary)
+                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                            Button("Delete", systemImage: "trash") {
+                                requestDelete(tag)
+                            }
+                            .tint(.red)
+                        }
                     }
                 }
             }
@@ -80,6 +88,18 @@ struct TagPickerSheet: View {
                     Button(role: .confirm) { dismiss() }
                 }
             }
+            .confirmationDialog(
+                "Delete \u{201C}\(tagToDelete?.name ?? "")\u{201D}?",
+                isPresented: $showingDeleteConfirmation,
+                titleVisibility: .visible,
+                presenting: tagToDelete
+            ) { tag in
+                Button("Delete Tag", role: .destructive) {
+                    delete(tag)
+                }
+            } message: { tag in
+                Text("It will be removed from ^[\(usageCount(of: tag)) concept](inflect: true).")
+            }
         }
     }
 
@@ -87,6 +107,11 @@ struct TagPickerSheet: View {
 
     private func hasTag(_ tag: Tag) -> Bool {
         (concept.tags ?? []).contains { $0 === tag }
+    }
+
+    // How many concepts wear this tag, archived ones included.
+    private func usageCount(of tag: Tag) -> Int {
+        tag.concepts?.count ?? 0
     }
 
     // Adds the tag if the concept doesn't have it; removes it if it does.
@@ -105,6 +130,24 @@ struct TagPickerSheet: View {
             concept.tags = (concept.tags ?? []) + [tag]
         }
         typedName = ""
+    }
+
+    // Asks first when the tag is in use; deletes right away when it isn't.
+    private func requestDelete(_ tag: Tag) {
+        if usageCount(of: tag) > 0 {
+            tagToDelete = tag
+            showingDeleteConfirmation = true
+        } else {
+            delete(tag)
+        }
+    }
+
+    // Deletes the tag everywhere. The nullify rule takes it off every concept;
+    // the concepts themselves stay.
+    private func delete(_ tag: Tag) {
+        modelContext.delete(tag)
+        try? modelContext.save()
+        tagToDelete = nil
     }
 }
 
