@@ -9,6 +9,7 @@ import SwiftData
 // The propositions this concept is the subject or predicate of, on its page.
 struct PropositionsSection: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.newConcept) private var newConcept
     @Query private var propositions: [Proposition]
 
     let conceptID: UUID
@@ -58,10 +59,11 @@ struct PropositionsSection: View {
         }
     }
 
-    // The proposition's wording with its kind underneath. Tap to edit, long-press for more.
+    // The proposition's wording with its kind underneath. Tap for its details, long-press for more.
     private func row(for proposition: Proposition) -> some View {
-        Button {
-            editingProposition = proposition
+        NavigationLink {
+            PropositionDetailView(proposition: proposition)
+                .environment(\.newConcept, newConcept)
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(proposition.displayText)
