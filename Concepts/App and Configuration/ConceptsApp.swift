@@ -9,14 +9,17 @@ import SwiftData
 @main
 struct ConceptsApp: App {
     let container: ModelContainer = {
-        let schema = Schema([Concept.self, Definition.self, Example.self, ConceptExample.self, ConceptContext.self, Tag.self])
+        let schema = Schema(versionedSchema: ConceptsSchemaV1.self)
         let config = ModelConfiguration(
             schema: schema,
             cloudKitDatabase: .private("iCloud.marshallwalker.Concepts")
         )
         do {
-            let container = try ModelContainer(for: schema, configurations: config)
-            return container
+            return try ModelContainer(
+                for: schema,
+                migrationPlan: ConceptsMigrationPlan.self,
+                configurations: config
+            )
         } catch {
             fatalError("Could not create ModelContainer: \(error)")
         }
