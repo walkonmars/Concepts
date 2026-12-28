@@ -9,20 +9,36 @@ import NaturalLanguage
 // Finds the concepts a sentence mentions by comparing dictionary forms (lemmas),
 // so "men" in a statement matches the concept "Man".
 enum ConceptMatcher {
+    
+    
+    // Asks iOS to download the lemma data for a language if it's missing.
+    // Without it every word stays as written, so "men" won't match "Man".
+    static func prepareLemmas(
+        for language: NLLanguage = NLLanguage(rawValue: Locale.current.language.languageCode?.identifier ?? "en")
+    ) async {
+        _ = try? await NLTagger.requestAssets(for: language, tagScheme: .lemma)
+    }
+
+    // The statement's language, or English when it's too short to tell.
+    static func language(of text: String) -> NLLanguage {
+        NLLanguageRecognizer.dominantLanguage(for: text) ?? .english
+    }
 
     // The lowercased dictionary form of each word, in order.
     // A word the tagger doesn't know keeps its own lowercased spelling.
-    static func lemmas(of text: String) -> [String] {
+    static func lemmas(of text: String, language: NLLanguage) -> [String] {
+        let lowered = text.lowercased()
         let tagger = NLTagger(tagSchemes: [.lemma])
-        tagger.string = text
+        tagger.string = lowered
+        tagger.setLanguage(language, range: lowered.startIndex..<lowered.endIndex)
         var result: [String] = []
         tagger.enumerateTags(
-            in: text.startIndex..<text.endIndex,
+            in: lowered.startIndex..<lowered.endIndex,
             unit: .word,
             scheme: .lemma,
             options: [.omitPunctuation, .omitWhitespace]
         ) { tag, range in
-            let word = tag?.rawValue ?? String(text[range])
+            let word = tag?.rawValue ?? String(lowered[range])
             result.append(word.lowercased())
             return true
         }
@@ -31,9 +47,10 @@ enum ConceptMatcher {
 
     // Every concept whose term appears in the statement as whole words, in order.
     static func concepts(mentionedIn statement: String, from concepts: [Concept]) -> [Concept] {
-        let words = lemmas(of: statement)
+        let language = language(of: statement)
+        let words = lemmas(of: statement, language: language)
         return concepts.filter { concept in
-            let termWords = lemmas(of: concept.term)
+            let termWords = lemmas(of: concept.term, language: language)
             return !termWords.isEmpty && words.containsRun(termWords)
         }
     }

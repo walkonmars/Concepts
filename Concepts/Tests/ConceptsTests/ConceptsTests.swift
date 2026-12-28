@@ -6,6 +6,7 @@
 import Foundation
 import Testing
 import SwiftData
+import NaturalLanguage
 @testable import Concepts
 
 @MainActor
@@ -497,6 +498,34 @@ struct ConceptsTests {
         try context.save()
         #expect((rule.appliedPrinciples ?? []).isEmpty)
         #expect(try context.fetch(FetchDescriptor<Proposition>()).count == 1)
+    }
+    
+    // MARK: Concept matcher
+
+    @Test func lemmasUseDictionaryForm() async {
+        await ConceptMatcher.prepareLemmas(for: .english)
+        let words = ConceptMatcher.lemmas(of: "All men are mortal.", language: .english)
+        #expect(words.contains("man"), "Lemmas: \(words)")
+    }
+
+    @Test func matcherFindsMentionedConcepts() async {
+        await ConceptMatcher.prepareLemmas(for: .english)
+        let man = Concept(term: "Man")
+        let mortal = Concept(term: "Mortal")
+        let cat = Concept(term: "Cat")
+        let found = ConceptMatcher.concepts(mentionedIn: "All men are mortal.", from: [man, mortal, cat])
+        #expect(found.map(\.term) == ["Man", "Mortal"])
+    }
+
+    @Test func matcherNeedsWholeWords() {
+        let man = Concept(term: "Man")
+        #expect(ConceptMatcher.concepts(mentionedIn: "Manage your time.", from: [man]).isEmpty)
+    }
+
+    @Test func matcherFindsMultiWordTerms() {
+        let literal = Concept(term: "String Literal")
+        let found = ConceptMatcher.concepts(mentionedIn: "A string literal is a value.", from: [literal])
+        #expect(found.count == 1)
     }
     
 }
