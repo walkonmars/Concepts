@@ -11,12 +11,31 @@ import NaturalLanguage
 enum ConceptMatcher {
     
     
-    // Asks iOS to download the lemma data for a language if it's missing.
-    // Without it every word stays as written, so "men" won't match "Man".
+    // Languages whose lemma data is confirmed on this device.
+    private static var readyLanguages: Set<String> = []
+
+    // Asks iOS to download the lemma data for a language if it's missing, waiting
+    // at most `timeout`. Returns true when the data is ready. Without it every word
+    // stays as written, so "men" won't match "Man". Some simulators never finish.
+    @discardableResult
     static func prepareLemmas(
-        for language: NLLanguage = NLLanguage(rawValue: Locale.current.language.languageCode?.identifier ?? "en")
-    ) async {
-        _ = try? await NLTagger.requestAssets(for: language, tagScheme: .lemma)
+        for language: NLLanguage = NLLanguage(rawValue: Locale.current.language.languageCode?.identifier ?? "en"),
+        timeout: Duration = .seconds(5)
+    ) async -> Bool {
+        let key = language.rawValue
+        if readyLanguages.contains(key) { return true }
+
+        Task {
+            let result = try? await NLTagger.requestAssets(for: language, tagScheme: .lemma)
+            if result == .available { readyLanguages.insert(key) }
+        }
+
+        let deadline = ContinuousClock.now + timeout
+        while ContinuousClock.now < deadline {
+            if readyLanguages.contains(key) { return true }
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        return readyLanguages.contains(key)
     }
 
     // The statement's language, or English when it's too short to tell.
