@@ -9,14 +9,13 @@ import NaturalLanguage
 // Finds the concepts a sentence mentions by comparing dictionary forms (lemmas),
 // so "men" in a statement matches the concept "Man".
 enum ConceptMatcher {
-    
-    
+
     // Languages whose lemma data is confirmed on this device.
     private static var readyLanguages: Set<String> = []
 
     // Asks iOS to download the lemma data for a language if it's missing, waiting
-    // at most `timeout`. Returns true when the data is ready. Without it every word
-    // stays as written, so "men" won't match "Man". Some simulators never finish.
+    // at most `timeout`. Returns true when the data is ready. Without it, the
+    // fallback forms below still handle common English plurals.
     @discardableResult
     static func prepareLemmas(
         for language: NLLanguage = NLLanguage(rawValue: Locale.current.language.languageCode?.identifier ?? "en"),
@@ -67,20 +66,47 @@ enum ConceptMatcher {
     // Every concept whose term appears in the statement as whole words, in order.
     static func concepts(mentionedIn statement: String, from concepts: [Concept]) -> [Concept] {
         let language = language(of: statement)
-        let words = lemmas(of: statement, language: language)
+        let wordForms = lemmas(of: statement, language: language).map { forms(of: $0, language: language) }
         return concepts.filter { concept in
             let termWords = lemmas(of: concept.term, language: language)
-            return !termWords.isEmpty && words.containsRun(termWords)
+            return !termWords.isEmpty && wordForms.containsRun(termWords)
         }
     }
+
+    // A word plus the singular forms it could be, for when lemma data is missing.
+    // Only English has rules here; other languages rely on their lemma data.
+    static func forms(of word: String, language: NLLanguage) -> Set<String> {
+        var result: Set<String> = [word]
+        guard language == .english else { return result }
+        if let singular = englishIrregularPlurals[word] {
+            result.insert(singular)
+        }
+        if word.count > 3, word.hasSuffix("ies") {
+            result.insert(String(word.dropLast(3)) + "y")
+        }
+        if word.count > 2, word.hasSuffix("es") {
+            result.insert(String(word.dropLast(2)))
+        }
+        if word.count > 1, word.hasSuffix("s") {
+            result.insert(String(word.dropLast()))
+        }
+        return result
+    }
+
+    private static let englishIrregularPlurals: [String: String] = [
+        "men": "man", "women": "woman", "people": "person", "children": "child",
+        "mice": "mouse", "feet": "foot", "teeth": "tooth", "geese": "goose"
+    ]
 }
 
-private extension Array where Element == String {
-    // True when `part` appears in this array as neighboring elements, in order.
+private extension Array where Element == Set<String> {
+    // True when each word of `part` is one of the forms at neighboring positions, in order.
     func containsRun(_ part: [String]) -> Bool {
-        guard part.count <= count else { return false }
-        for start in 0...(count - part.count) where Array(self[start..<start + part.count]) == part {
-            return true
+        guard !part.isEmpty, part.count <= count else { return false }
+        for start in 0...(count - part.count) {
+            if part.indices.allSatisfy({ self[start + $0].contains(part[$0]) }) {
+                return true
+            }
         }
         return false
     }

@@ -5,29 +5,29 @@
 
 import SwiftUI
 import SwiftData
+import NaturalLanguage
 
-// The propositions this concept is the subject or predicate of, on its page.
+// Every proposition whose statement mentions this concept, on its page.
 struct PropositionsSection: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.newConcept) private var newConcept
-    @Query private var propositions: [Proposition]
+    @Query(sort: \Proposition.createdAt) private var allPropositions: [Proposition]
 
-    let conceptID: UUID
+    let concept: Concept
     @State private var showingNewProposition = false
     @State private var editingProposition: Proposition?
 
-    init(conceptID: UUID) {
-        self.conceptID = conceptID
-        let id: UUID? = conceptID
-        _propositions = Query(
-            filter: #Predicate<Proposition> {
-                $0.subjectConceptID == id || $0.predicateConceptID == id
-            },
-            sort: \Proposition.createdAt
-        )
+    // The propositions that use this concept's term, matched by dictionary form,
+    // so "All men are mortal." appears on the page for Man.
+    private var propositions: [Proposition] {
+        allPropositions.filter { proposition in
+            !ConceptMatcher.concepts(mentionedIn: proposition.statement, from: [concept]).isEmpty
+        }
     }
 
     var body: some View {
+        let propositions = propositions
+
         VStack(alignment: .leading, spacing: 8) {
             SectionHeader("Propositions") {
                 Button("Add Proposition", systemImage: "plus") {
@@ -39,7 +39,7 @@ struct PropositionsSection: View {
 
             SectionCard {
                 if propositions.isEmpty {
-                    Text("No propositions yet")
+                    Text("No propositions mention \(concept.term) yet")
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(propositions) { proposition in
@@ -52,28 +52,23 @@ struct PropositionsSection: View {
             }
         }
         .sheet(isPresented: $showingNewProposition) {
-            PropositionFormSheet(subjectConceptID: conceptID)
+            PropositionFormSheet()
         }
         .sheet(item: $editingProposition) { proposition in
             PropositionFormSheet(editing: proposition)
         }
     }
 
-    // The proposition's wording with its kind underneath. Tap for its details, long-press for more.
+    // The proposition's statement. Tap for its details, long-press for more.
     private func row(for proposition: Proposition) -> some View {
         NavigationLink {
             PropositionDetailView(proposition: proposition)
                 .environment(\.newConcept, newConcept)
         } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(proposition.displayText)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(kindLine(for: proposition))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
+            Text(proposition.statement)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .contextMenu {
@@ -84,14 +79,6 @@ struct PropositionsSection: View {
                 delete(proposition)
             }
         }
-    }
-
-    // "Rule · Requirement" for rules, otherwise just the kind.
-    private func kindLine(for proposition: Proposition) -> String {
-        if let form = proposition.ruleForm {
-            return "\(proposition.kind.label) · \(form)"
-        }
-        return proposition.kind.label
     }
 
     // Deletes the proposition only. Its concepts stay.

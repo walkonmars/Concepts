@@ -141,7 +141,7 @@ struct ConceptMainView: View {
                         structureSection
                             .frame(minHeight: 120, alignment: .top)
                     }
-                    PropositionsSection(conceptID: concept.id)
+                    PropositionsSection(concept: concept)
                 }
                 .padding()
             }
@@ -174,7 +174,7 @@ struct ConceptMainView: View {
                 if !links.isEmpty {
                     examplesSection
                 }
-                PropositionsSection(conceptID: concept.id)
+                PropositionsSection(concept: concept)
                 structureSection
                     .frame(minHeight: 120)
             }
