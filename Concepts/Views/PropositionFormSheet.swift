@@ -15,16 +15,13 @@ struct PropositionFormSheet: View {
     private var concepts: [Concept]
 
     let editing: Proposition?
-    private let subjectConceptID: UUID?
+
 
     @State private var statement: String
 
     // Pass a proposition to edit it. Leave it out to add a new one.
-    // subjectConceptID keeps a new proposition on the concept page it was added from
-    // until the page finds propositions by their wording (step 15d).
-    init(editing: Proposition? = nil, subjectConceptID: UUID? = nil) {
+    init(editing: Proposition? = nil) {
         self.editing = editing
-        self.subjectConceptID = editing?.subjectConceptID ?? subjectConceptID
         _statement = State(initialValue: editing?.statement ?? "")
     }
 
@@ -74,7 +71,6 @@ struct PropositionFormSheet: View {
     private func save() {
         let proposition = editing ?? Proposition(statement: "")
         proposition.statement = cleanedStatement
-        proposition.subjectConceptID = subjectConceptID
         proposition.modifiedAt = .now
         if editing == nil {
             modelContext.insert(proposition)

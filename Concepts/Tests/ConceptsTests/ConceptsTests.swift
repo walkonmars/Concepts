@@ -186,33 +186,12 @@ struct ConceptsTests {
         static var stages: [MigrationStage] { [] }
     }
 
-    // A rule with all five parts, used by several tests.
-    func driverRule() -> Proposition {
-        let rule = Proposition(statement: "Every driver who faces a red light must stop before the line.", kind: .rule)
-        rule.quantifier = "Every"
-        rule.agent = "driver"
-        rule.situation = "faces a red light"
-        rule.modal = .must
-        rule.action = "stop before the line"
-        return rule
-    }
-
-    // A generalization with all four categorical parts filled in.
-    func madeOfConcepts() -> Proposition {
-        let p = Proposition(statement: "All propositions are made of two or more concepts.", kind: .generalization)
-        p.quantifier = "All"
-        p.subjectTerm = "propositions"
-        p.copula = "are"
-        p.predicateTerm = "made of two or more concepts"
-        return p
-    }
-
     // MARK: Migration
 
     @Test func migrationPlanOpensInMemory() throws {
         let context = try makeContext()
         context.insert(Concept(term: "Proposition"))
-        context.insert(madeOfConcepts())
+        context.insert(Proposition(statement: "All propositions are made of concepts."))
         try context.save()
         #expect(try context.fetch(FetchDescriptor<Concept>()).count == 1)
         #expect(try context.fetch(FetchDescriptor<Proposition>()).count == 1)
@@ -247,11 +226,9 @@ struct ConceptsTests {
         #expect(concepts.first?.id == conceptID)
         #expect(concepts.first?.stableDefinition?.text == "A conceptual identification.")
 
-        let proposition = madeOfConcepts()
-        proposition.subjectConceptID = conceptID
-        context.insert(proposition)
+        context.insert(Proposition(statement: "All propositions are made of concepts."))
         try context.save()
-        #expect(proposition.subjectConcept(in: context)?.term == "Proposition")
+        #expect(try context.fetch(FetchDescriptor<Proposition>()).count == 1)
     }
 
     @Test func v2OnlyAddsProposition() {
@@ -263,172 +240,17 @@ struct ConceptsTests {
 
     // MARK: Model
 
-    @Test func newPropositionDefaults() {
+    @Test func newPropositionKeepsItsStatement() {
         let p = Proposition(statement: "Gracie is a cat.")
-        #expect(p.kind == .proposition)
-        #expect(p.status == .inForce)
-        #expect(p.modal == nil)
-        #expect(p.subjectConceptID == nil)
-        #expect(p.predicateConceptID == nil)
-        #expect((p.appliedPrinciples ?? []).isEmpty)
+        #expect(p.statement == "Gracie is a cat.")
+        #expect(p.createdAt == p.modifiedAt || p.createdAt <= p.modifiedAt)
     }
 
-    @Test func kindRawRoundTrip() {
-        let p = Proposition(statement: "Gracie is a cat.")
-        p.kind = .principle
-        #expect(p.kindRaw == "principle")
-        p.kindRaw = "somethingElse"
-        #expect(p.kind == .proposition)
-    }
-
-    @Test func modalHasNoMay() {
-        #expect(Modal.allCases == [.must, .mustNot])
-    }
-
-    @Test func ruleFormFromModal() {
-        let rule = driverRule()
-        #expect(rule.ruleForm == "Requirement")
-        rule.modal = .mustNot
-        #expect(rule.ruleForm == "Prohibition")
-        #expect(madeOfConcepts().ruleForm == nil)
-    }
-
-    // MARK: Rendering
-
-    @Test func ruleRendersFiveParts() {
-        #expect(driverRule().renderedRule == "Every driver who faces a red light must stop before the line.")
-    }
-
-    @Test func prohibitionRendersMustNot() {
-        let rule = driverRule()
-        rule.modal = .mustNot
-        rule.action = "cross the line"
-        #expect(rule.renderedRule == "Every driver who faces a red light must not cross the line.")
-    }
-
-    @Test func categoricalRendersInUsersWords() {
-        let p = madeOfConcepts()
-        #expect(p.renderedCategorical == "All propositions are made of two or more concepts.")
-        p.copula = ""
-        #expect(p.renderedCategorical == nil)
-    }
-
-    // MARK: Quantity and quality
-
-    @Test func everyAndEachAreUniversal() {
-        #expect(Categorical.quantity(of: "Every") == .universal)
-        #expect(Categorical.quantity(of: " each ") == .universal)
-        #expect(Categorical.quantity(of: "Some") == .particular)
-        #expect(Categorical.quantity(of: "Most") == nil)
-    }
-
-    @Test func qualityFromNegation() {
-        #expect(Categorical.quality(quantifier: "All", copula: "are") == .affirmative)
-        #expect(Categorical.quality(quantifier: "Every", copula: "is") == .affirmative)
-        #expect(Categorical.quality(quantifier: "No", copula: "are") == .negative)
-        #expect(Categorical.quality(quantifier: "Some", copula: "are  not") == .negative)
-        #expect(Categorical.quality(quantifier: "No", copula: "are not") == nil)
-    }
-
-    // MARK: Validation
-
-    @Test func plainPropositionNeedsOnlyStatement() {
-        #expect(Proposition(statement: "Gracie is a cat.").validationProblem() == nil)
-        #expect(Proposition(statement: "   ").validationProblem() == .emptyStatement)
-    }
-
-    @Test func generalizationNeedsAllParts() {
-        #expect(madeOfConcepts().validationProblem() == nil)
-        let p = madeOfConcepts()
-        p.predicateTerm = ""
-        #expect(p.validationProblem() == .missingCategoricalPart("predicate term"))
-    }
-
-    @Test func generalizationMustBeUniversal() {
-        let p = madeOfConcepts()
-        p.quantifier = "Some"
-        #expect(p.validationProblem() == .notUniversal)
-    }
-
-    @Test func badCopulaAndDoubleNegation() {
-        let bad = madeOfConcepts()
-        bad.copula = "were"
-        #expect(bad.validationProblem() == .badCopula)
-
-        let twice = madeOfConcepts()
-        twice.quantifier = "No"
-        twice.copula = "are not"
-        #expect(twice.validationProblem() == .doubleNegation)
-    }
-
-    @Test func ruleRequiresAllFiveParts() {
-        #expect(driverRule().validationProblem() == nil)
-
-        let noQuantifier = driverRule(); noQuantifier.quantifier = ""
-        #expect(noQuantifier.validationProblem() == .missingRulePart("quantifier"))
-
-        let noAgent = driverRule(); noAgent.agent = ""
-        #expect(noAgent.validationProblem() == .missingRulePart("agent"))
-
-        let noSituation = driverRule(); noSituation.situation = ""
-        #expect(noSituation.validationProblem() == .missingRulePart("situation"))
-
-        let noModal = driverRule(); noModal.modal = nil
-        #expect(noModal.validationProblem() == .missingRulePart("modal"))
-
-        let noAction = driverRule(); noAction.action = ""
-        #expect(noAction.validationProblem() == .missingRulePart("action"))
-
-        let may = driverRule(); may.modalRaw = "may"
-        #expect(may.validationProblem() == .modalNotAllowed)
-    }
-
-    @Test func nonRuleHasNoRuleParts() {
-        let principle = madeOfConcepts()
-        principle.kind = .principle
-        principle.modal = .must
-        #expect(principle.validationProblem() == .ruleFieldsOnNonRule)
-    }
-
-    // MARK: Links to concepts
-
-    @Test func storedIDResolvesConcept() throws {
+    @Test func deletingPropositionKeepsConcepts() throws {
         let context = try makeContext()
-        let concept = Concept(term: "Proposition")
-        let p = madeOfConcepts()
-        context.insert(concept)
+        let p = Proposition(statement: "All men are mortal.")
+        context.insert(Concept(term: "Man"))
         context.insert(p)
-        p.subjectConceptID = concept.id
-        try context.save()
-        #expect(p.subjectConcept(in: context) === concept)
-        #expect(p.predicateConcept(in: context) == nil)
-    }
-
-    @Test func danglingIDTreatedAsMissing() throws {
-        let context = try makeContext()
-        let concept = Concept(term: "Proposition")
-        let p = madeOfConcepts()
-        context.insert(concept)
-        context.insert(p)
-        p.subjectConceptID = concept.id
-        try context.save()
-
-        let oldID = concept.id
-        context.delete(concept)
-        try context.save()
-
-        #expect(p.subjectConceptID == oldID)
-        #expect(p.subjectConcept(in: context) == nil)
-        #expect(p.subjectTerm == "propositions")
-    }
-
-    @Test func deletingPropositionKeepsConcept() throws {
-        let context = try makeContext()
-        let concept = Concept(term: "Proposition")
-        let p = madeOfConcepts()
-        context.insert(concept)
-        context.insert(p)
-        p.subjectConceptID = concept.id
         try context.save()
 
         context.delete(p)
@@ -436,70 +258,17 @@ struct ConceptsTests {
         #expect(try context.fetch(FetchDescriptor<Concept>()).count == 1)
     }
 
-    @Test func archivingConceptKeepsLink() throws {
-        let context = try makeContext()
-        let concept = Concept(term: "Proposition")
-        let p = madeOfConcepts()
-        context.insert(concept)
-        context.insert(p)
-        p.subjectConceptID = concept.id
-        concept.archivedAt = .now
-        try context.save()
-        #expect(p.subjectConcept(in: context) === concept)
+    // MARK: Fallback forms
+
+    @Test func fallbackFindsIrregularAndRegularPlurals() {
+        #expect(ConceptMatcher.forms(of: "men", language: .english).contains("man"))
+        #expect(ConceptMatcher.forms(of: "legs", language: .english).contains("leg"))
+        #expect(ConceptMatcher.forms(of: "cities", language: .english).contains("city"))
     }
 
-    // MARK: Rule applies principle
-
-    @Test func inverseMaintained() throws {
-        let context = try makeContext()
-        let rule = driverRule()
-        let principle = madeOfConcepts()
-        principle.kind = .principle
-        context.insert(rule)
-        context.insert(principle)
-        rule.appliedPrinciples = [principle]
-        try context.save()
-        #expect(principle.appliedByRules?.contains { $0 === rule } == true)
-        #expect(rule.validationProblem() == nil)
+    @Test func fallbackIsEnglishOnly() {
+        #expect(ConceptMatcher.forms(of: "legs", language: .french) == ["legs"])
     }
-
-    @Test func ruleAppliesOnlyPrinciples() throws {
-        let context = try makeContext()
-        let rule = driverRule()
-        let generalization = madeOfConcepts()
-        context.insert(rule)
-        context.insert(generalization)
-        rule.appliedPrinciples = [generalization]
-        #expect(rule.validationProblem() == .appliesLinkNotToPrinciple)
-    }
-
-    @Test func onlyRulesApplyPrinciples() throws {
-        let context = try makeContext()
-        let generalization = madeOfConcepts()
-        let principle = madeOfConcepts()
-        principle.kind = .principle
-        context.insert(generalization)
-        context.insert(principle)
-        generalization.appliedPrinciples = [principle]
-        #expect(generalization.validationProblem() == .appliesLinkNotFromRule)
-    }
-
-    @Test func deletingPrincipleKeepsRule() throws {
-        let context = try makeContext()
-        let rule = driverRule()
-        let principle = madeOfConcepts()
-        principle.kind = .principle
-        context.insert(rule)
-        context.insert(principle)
-        rule.appliedPrinciples = [principle]
-        try context.save()
-
-        context.delete(principle)
-        try context.save()
-        #expect((rule.appliedPrinciples ?? []).isEmpty)
-        #expect(try context.fetch(FetchDescriptor<Proposition>()).count == 1)
-    }
-    
     // MARK: Concept matcher
 
     @Test func lemmasUseDictionaryForm() async {
