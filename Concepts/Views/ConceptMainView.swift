@@ -184,10 +184,17 @@ struct ConceptMainView: View {
 
     // MARK: - Pieces
 
+    // The term and its context. Long-press the term to copy it.
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(concept.term)
                 .font(.largeTitle.bold())
+                .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 8))
+                .contextMenu {
+                    Button("Copy Term", systemImage: "doc.on.doc") {
+                        UIPasteboard.general.string = concept.term
+                    }
+                }
             Text(concept.contextName)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)

@@ -5,7 +5,6 @@
 
 import SwiftUI
 import SwiftData
-import NaturalLanguage
 
 // Every proposition whose statement mentions this concept, on its page.
 struct PropositionsSection: View {
@@ -72,6 +71,10 @@ struct PropositionsSection: View {
         }
         .buttonStyle(.plain)
         .contextMenu {
+            Button("Copy Proposition", systemImage: "doc.on.doc") {
+                UIPasteboard.general.string = proposition.statement
+            }
+            
             Button("Edit", systemImage: "pencil") {
                 editingProposition = proposition
             }
